@@ -4,6 +4,8 @@ Spec: `docs/specs/homeops-foundation-tasks.md`
 Branch: `feature/homeops-foundation-tasks`
 Environment under test: local Node 22 + Next.js dev server on port `3123` (`scripts/e2e-server.mjs`, SQLite `data/e2e.db`) and the Docker image built from `Dockerfile`.
 
+**Retest 2026-11-29 (`eb2b430`):** issues #1–#5 verified fixed — TC-36, TC-37, TC-40, TC-41 and TC-42 now pass; all 39 e2e and 43 unit tests pass. Issue #6 (failure-path atomicity of completion) was opened in the same retest and is a minor backlog item.
+
 ## Traceability summary
 
 | Acceptance criterion | Test cases |
@@ -514,7 +516,7 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
   3. Try to activate the FAB behind the overlay with the keyboard.
 - **Expected result:** focus stays inside the picker dialog and background controls (nav links, FAB) are not reachable.
 - **Automated by:** `e2e/ui.spec.ts` › `TC-36 (AC-1): the profile gate keeps keyboard focus inside the dialog`
-- **Status:** Fail (#1)
+- **Status:** Pass
 
 ### TC-37: a double tap on "Concluir" creates only one next occurrence
 - **Acceptance criterion:** AC-9/AC-10 (stability)
@@ -528,7 +530,7 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
   3. Repeat ten times with a fresh task.
 - **Expected result:** exactly one CONCLUIDA instance and one PENDENTE occurrence per attempt.
 - **Automated by:** `e2e/ui.spec.ts` › `TC-37 (AC-9): concurrent completion requests create a single next occurrence`
-- **Status:** Fail (#5)
+- **Status:** Pass
 
 ### TC-38: long titles with accents, emoji and markup render as text
 - **Acceptance criterion:** AC-3/AC-4 (robustness)
@@ -568,7 +570,7 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
   2. Open the sheet from the FAB with Enter, then press Escape.
 - **Expected result:** the first Tab after the picker reaches a real control, and closing the sheet returns focus to the FAB.
 - **Automated by:** `e2e/ui.spec.ts` › `TC-40 (FR-1/FR-2): focus returns to the trigger when an overlay closes`
-- **Status:** Fail (#2)
+- **Status:** Pass
 
 ### TC-41: secondary labels meet WCAG AA contrast
 - **Acceptance criterion:** FR-12 (accessibility, interface quality)
@@ -581,7 +583,7 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
   2. Compute the contrast ratio of every `text-zinc-500` label against the ink background.
 - **Expected result:** every label reaches at least 4.5:1 (normal-size text).
 - **Automated by:** `e2e/ui.spec.ts` › `TC-41 (FR-12): secondary labels meet WCAG AA contrast`
-- **Status:** Fail (#3)
+- **Status:** Pass
 
 ### TC-42: the task list uses valid list markup
 - **Acceptance criterion:** FR-7 (accessibility, interface quality)
@@ -593,7 +595,7 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
   1. Inspect the direct children of the task list.
 - **Expected result:** each card is wrapped in an `<li>` inside the `<ul>`, so screen readers announce a list with items.
 - **Automated by:** `e2e/ui.spec.ts` › `TC-42 (FR-7): the task list uses valid list markup`
-- **Status:** Fail (#4)
+- **Status:** Pass
 
 ## Not covered
 

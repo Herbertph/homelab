@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { toDateTimeLocalValue } from '../src/lib/dates'
 import { createTask, dayInSaoPaulo, pickProfile, resetTasks, todayInSaoPaulo } from './helpers'
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 test.beforeEach(async ({ page, request }) => {
   await resetTasks(request)
@@ -201,12 +204,16 @@ test('TC-19 (AC-9): completing a recurring task keeps the history and creates th
   page,
   request,
 }) => {
+  // Due date computed from "now" so the test never rots as the clock moves (#8).
+  const due = new Date(Date.now() + 3 * DAY_MS)
+  due.setSeconds(0, 0)
+
   await page.getByRole('button', { name: 'Nova tarefa' }).click()
   const sheet = page.getByRole('dialog', { name: 'Nova tarefa' })
   await sheet.getByLabel('Título').fill('Limpar a rede')
   await sheet.getByRole('switch', { name: 'Recorrência' }).click()
   await sheet.getByRole('button', { name: 'SEMANAL' }).click()
-  await sheet.getByLabel('Próxima execução').fill('2026-12-07T09:00')
+  await sheet.getByLabel('Próxima execução').fill(toDateTimeLocalValue(due))
   await sheet.getByRole('button', { name: 'Salvar' }).click()
   await expect(sheet).toHaveCount(0)
 
@@ -232,7 +239,7 @@ test('TC-19 (AC-9): completing a recurring task keeps the history and creates th
 
   expect(done).toHaveLength(1)
   expect(open).toHaveLength(1)
-  expect(open[0].nextDueDate).toBe(new Date('2026-12-14T12:00:00.000Z').toISOString())
+  expect(open[0].nextDueDate).toBe(new Date(due.getTime() + 7 * DAY_MS).toISOString())
   expect(open[0].assignedTo).toBe('NINGUEM')
 })
 

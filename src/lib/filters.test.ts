@@ -64,10 +64,10 @@ describe('filterTasks', () => {
   const doneOlder = makeTask({ id: 'done-older', title: 'Concluída antes', status: 'CONCLUIDA', completedAt: '2026-11-20T10:00:00.000Z', completedBy: 'JESSIKA' })
   const tasks = [overdue, today, later, undated, urgent, routine, done, doneOlder]
 
-  it('AC-11: Hoje shows open tasks due today or overdue, soonest first', () => {
+  it('AC-11: Hoje shows open tasks due today or overdue, urgent first then soonest', () => {
     expect(filterTasks(tasks, 'hoje', NOW).map((task) => task.id)).toEqual([
-      'overdue',
       'urgent',
+      'overdue',
       'today',
       'undated',
     ])

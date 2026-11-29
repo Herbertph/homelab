@@ -28,12 +28,20 @@ function completedTime(task: Task): number {
   return task.completedAt ? toDate(task.completedAt).getTime() : 0
 }
 
+/** Urgent tasks float to the top, then the soonest due date, then undated ones. */
+function byUrgencyThenDue(a: Task, b: Task): number {
+  const urgency = Number(isUrgent(b)) - Number(isUrgent(a))
+  return urgency !== 0 ? urgency : dueTime(a) - dueTime(b)
+}
+
 export function filterTasks(tasks: Task[], view: TaskView, now: Date = new Date()): Task[] {
   switch (view) {
     case 'hoje':
-      return tasks.filter((task) => isOpen(task) && isDueTodayOrOverdue(task, now)).sort((a, b) => dueTime(a) - dueTime(b))
+      return tasks
+        .filter((task) => isOpen(task) && isDueTodayOrOverdue(task, now))
+        .sort(byUrgencyThenDue)
     case 'urgentes':
-      return tasks.filter(isUrgent).sort((a, b) => dueTime(a) - dueTime(b))
+      return tasks.filter(isUrgent).sort(byUrgencyThenDue)
     case 'rotinas':
       return tasks.filter((task) => isOpen(task) && task.isRecurring).sort((a, b) => dueTime(a) - dueTime(b))
     case 'historico':
@@ -47,5 +55,5 @@ export function countOpen(tasks: Task[]): number {
 }
 
 export function firstUrgentOpen(tasks: Task[]): Task | undefined {
-  return tasks.filter(isUrgent).sort((a, b) => dueTime(a) - dueTime(b))[0]
+  return tasks.filter(isUrgent).sort(byUrgencyThenDue)[0]
 }

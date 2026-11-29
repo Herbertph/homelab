@@ -1,0 +1,28 @@
+services:
+  homeops:
+    build: .
+    image: homeops:latest
+    container_name: homeops
+    restart: unless-stopped
+    ports:
+      - '${HOMEOPS_PORT:-3000}:3000'
+    environment:
+      DATABASE_URL: file:/app/data/homeops.db
+      TZ: America/Sao_Paulo
+    volumes:
+      - homeops-data:/app/data
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/inicio').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  homeops-data:

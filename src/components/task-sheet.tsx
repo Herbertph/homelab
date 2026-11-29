@@ -10,7 +10,6 @@ import { useTasks, type TaskPayload } from '@/hooks/useTasks'
 import { cn } from '@/lib/cn'
 import { formatDateTimeLabel, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/dates'
 import {
-  ASSIGNEES,
   ASSIGNEE_LABELS,
   CATEGORIES,
   CATEGORY_LABELS,
@@ -25,6 +24,9 @@ import {
   type Task,
 } from '@/lib/types'
 import { validateTaskInput } from '@/lib/validation'
+
+/** Same followers as the mockup: the two residents first, "Ninguém" last. */
+const ASSIGNEE_CHOICES: Assignee[] = ['HERBERT', 'JESSIKA', 'NINGUEM']
 
 function defaultDueInput(): string {
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000)
@@ -220,7 +222,7 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-zinc-300">Atribuído a</legend>
             <div className="flex flex-wrap gap-2">
-              {ASSIGNEES.map((value) => (
+              {ASSIGNEE_CHOICES.map((value) => (
                 <Chip
                   key={value}
                   selected={assignedTo === value}
@@ -250,8 +252,8 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
             >
               <span
                 className={cn(
-                  'absolute top-0.5 h-5.5 w-5.5 rounded-full bg-zinc-100 transition-all',
-                  isRecurring ? 'left-[1.4rem]' : 'left-0.5',
+                  'absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-zinc-100 transition-all',
+                  isRecurring ? 'left-6' : 'left-1',
                 )}
               />
             </button>

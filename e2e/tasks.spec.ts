@@ -154,6 +154,25 @@ test('AC-12: the history tab badge counts open tasks', async ({ page }) => {
   await expect(page.getByTestId('open-tasks-badge')).toHaveText('2')
 })
 
+test('AC-14: deleting a recurring task leaves no new occurrence behind', async ({ page, request }) => {
+  await page.getByRole('button', { name: 'Nova tarefa' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Nova tarefa' })
+  await sheet.getByLabel('Título').fill('Trocar filtro')
+  await sheet.getByRole('switch', { name: 'Recorrência' }).click()
+  await sheet.getByRole('button', { name: 'Salvar' }).click()
+  await expect(sheet).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Rotinas' }).click()
+  await page.getByRole('button', { name: 'Trocar filtro' }).click()
+  await page.getByRole('button', { name: 'Excluir tarefa' }).click()
+  await page.getByRole('button', { name: 'Excluir', exact: true }).click()
+
+  await expect(page.getByRole('button', { name: 'Trocar filtro' })).toHaveCount(0)
+
+  const response = await request.get('/api/tasks')
+  expect(((await response.json()) as { tasks: unknown[] }).tasks).toHaveLength(0)
+})
+
 test('AC-17: Contas shows a friendly placeholder', async ({ page }) => {
   await page.getByRole('link', { name: 'Contas' }).click()
 

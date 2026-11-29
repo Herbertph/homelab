@@ -1,0 +1,16 @@
+node_modules
+.next
+.git
+.github
+data
+test-results
+playwright-report
+blob-report
+docs
+e2e
+Dockerfile
+docker-compose.yml
+*.log
+.env
+.env.*
+!.env.example

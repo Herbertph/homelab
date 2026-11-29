@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { requestJson, type RequestResult } from '@/lib/client'
 import type { Assignee, Category, Priority, Profile, RecurrenceRule, Task } from '@/lib/types'
 
 export const POLL_INTERVAL_MS = 5000
@@ -16,7 +17,7 @@ export interface TaskPayload {
   nextDueDate: string | null
 }
 
-export type MutationResult<T> = { ok: true; data: T } | { ok: false; errors: Record<string, string> }
+export type MutationResult<T> = RequestResult<T>
 
 export interface CompleteResult {
   task: Task
@@ -35,32 +36,6 @@ interface TasksContextValue {
 }
 
 const TasksContext = createContext<TasksContextValue | null>(null)
-
-async function request<T>(url: string, method: string, body?: unknown): Promise<MutationResult<T>> {
-  let response: Response
-  try {
-    response = await fetch(url, {
-      method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      cache: 'no-store',
-    })
-  } catch {
-    return { ok: false, errors: { form: 'Sem conexão com o servidor.' } }
-  }
-
-  const payload = response.status === 204 ? null : await response.json().catch(() => null)
-
-  if (!response.ok) {
-    const errors =
-      payload && typeof payload === 'object' && 'errors' in payload
-        ? ((payload as { errors: Record<string, string> }).errors ?? {})
-        : {}
-    return { ok: false, errors: { form: 'Não foi possível concluir a ação.', ...errors } }
-  }
-
-  return { ok: true, data: payload as T }
-}
 
 export function TasksProvider({ children }: { children: React.ReactNode }) {
   const [tasks, setTasks] = useState<Task[]>([])
@@ -103,7 +78,7 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
 
   const createTask = useCallback(
     async (payload: TaskPayload) => {
-      const result = await request<{ task: Task }>('/api/tasks', 'POST', payload)
+      const result = await requestJson<{ task: Task }>('/api/tasks', 'POST', payload)
       if (result.ok) await refresh()
       return result.ok ? { ok: true as const, data: result.data.task } : result
     },
@@ -112,7 +87,7 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
 
   const updateTask = useCallback(
     async (id: string, payload: TaskPayload) => {
-      const result = await request<{ task: Task }>(`/api/tasks/${id}`, 'PATCH', payload)
+      const result = await requestJson<{ task: Task }>(`/api/tasks/${id}`, 'PATCH', payload)
       if (result.ok) await refresh()
       return result.ok ? { ok: true as const, data: result.data.task } : result
     },
@@ -121,7 +96,7 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTask = useCallback(
     async (id: string) => {
-      const result = await request<null>(`/api/tasks/${id}`, 'DELETE')
+      const result = await requestJson<null>(`/api/tasks/${id}`, 'DELETE')
       if (result.ok) await refresh()
       return result
     },
@@ -130,7 +105,7 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
 
   const claimTask = useCallback(
     async (id: string, profile: Profile) => {
-      const result = await request<{ task: Task }>(`/api/tasks/${id}/claim`, 'POST', { profile })
+      const result = await requestJson<{ task: Task }>(`/api/tasks/${id}/claim`, 'POST', { profile })
       if (result.ok) await refresh()
       return result.ok ? { ok: true as const, data: result.data.task } : result
     },
@@ -139,7 +114,7 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
 
   const completeTask = useCallback(
     async (id: string, profile: Profile) => {
-      const result = await request<CompleteResult>(`/api/tasks/${id}/complete`, 'POST', { profile })
+      const result = await requestJson<CompleteResult>(`/api/tasks/${id}/complete`, 'POST', { profile })
       if (result.ok) await refresh()
       return result
     },

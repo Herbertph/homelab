@@ -1,6 +1,9 @@
-import type { Task as TaskRow } from '@prisma/client'
+import type { Bill as BillRow, Task as TaskRow } from '@prisma/client'
 import type {
   Assignee,
+  Bill,
+  BillCategory,
+  BillStatus,
   Category,
   Priority,
   Profile,
@@ -25,5 +28,23 @@ export function toApiTask(row: TaskRow): Task {
     createdAt: row.createdAt.toISOString(),
     completedAt: row.completedAt?.toISOString() ?? null,
     completedBy: (row.completedBy as Profile | null) ?? null,
+  }
+}
+
+/** Maps a Prisma bill row to the JSON shape served by the API. */
+export function toApiBill(row: BillRow): Bill {
+  return {
+    id: row.id,
+    title: row.title,
+    amount: row.amount,
+    category: row.category as BillCategory,
+    monthRef: row.monthRef,
+    dueDay: row.dueDay,
+    isFixed: row.isFixed,
+    status: row.status as BillStatus,
+    paidBy: row.paidBy as Assignee,
+    paidAt: row.paidAt?.toISOString() ?? null,
+    notes: row.notes,
+    createdAt: row.createdAt.toISOString(),
   }
 }

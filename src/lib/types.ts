@@ -18,6 +18,19 @@ export type Assignee = (typeof ASSIGNEES)[number]
 export const RECURRENCE_RULES = ['DIARIA', 'SEMANAL', 'QUINZENAL', 'MENSAL'] as const
 export type RecurrenceRule = (typeof RECURRENCE_RULES)[number]
 
+export const BILL_CATEGORIES = [
+  'MORADIA',
+  'UTILIDADES',
+  'ASSINATURAS',
+  'CARTAO',
+  'EDUCACAO',
+  'OUTROS',
+] as const
+export type BillCategory = (typeof BILL_CATEGORIES)[number]
+
+export const BILL_STATUSES = ['PENDENTE', 'PAGO'] as const
+export type BillStatus = (typeof BILL_STATUSES)[number]
+
 export type TaskView = 'hoje' | 'urgentes' | 'rotinas' | 'historico'
 
 /** Task as served by the API: dates are ISO strings. */
@@ -75,6 +88,38 @@ export const RECURRENCE_LABELS: Record<RecurrenceRule, string> = {
   MENSAL: 'MENSAL',
 }
 
+/** Bill as served by the API: amounts are R$, dates are ISO strings. */
+export interface Bill {
+  id: string
+  title: string
+  amount: number
+  category: BillCategory
+  /** YYYY-MM the bill belongs to. */
+  monthRef: string
+  /** 1–31; clamped to the month's last day when computing the due date. */
+  dueDay: number
+  isFixed: boolean
+  status: BillStatus
+  paidBy: Assignee
+  paidAt: string | null
+  notes: string | null
+  createdAt: string
+}
+
+export const BILL_CATEGORY_LABELS: Record<BillCategory, string> = {
+  MORADIA: 'MORADIA',
+  UTILIDADES: 'UTILIDADES',
+  ASSINATURAS: 'ASSINATURAS',
+  CARTAO: 'CARTÃO',
+  EDUCACAO: 'EDUCAÇÃO',
+  OUTROS: 'OUTROS',
+}
+
+export const BILL_STATUS_LABELS: Record<BillStatus, string> = {
+  PENDENTE: 'PENDENTE',
+  PAGO: 'PAGO',
+}
+
 export function isProfile(value: unknown): value is Profile {
   return typeof value === 'string' && (PROFILES as readonly string[]).includes(value)
 }
@@ -97,4 +142,12 @@ export function isStatus(value: unknown): value is Status {
 
 export function isRecurrenceRule(value: unknown): value is RecurrenceRule {
   return typeof value === 'string' && (RECURRENCE_RULES as readonly string[]).includes(value)
+}
+
+export function isBillCategory(value: unknown): value is BillCategory {
+  return typeof value === 'string' && (BILL_CATEGORIES as readonly string[]).includes(value)
+}
+
+export function isBillStatus(value: unknown): value is BillStatus {
+  return typeof value === 'string' && (BILL_STATUSES as readonly string[]).includes(value)
 }

@@ -399,9 +399,13 @@ test('TC-29 (AC-14): deleting a recurring task leaves no new occurrence behind',
   expect(((await response.json()) as { tasks: unknown[] }).tasks).toHaveLength(0)
 })
 
-test('TC-33 (AC-17): Contas shows a friendly placeholder', async ({ page }) => {
+test('TC-33 (AC-17 superseded by AC-1): Contas shows the bills module, not the placeholder', async ({
+  page,
+}) => {
   await page.getByRole('link', { name: 'Contas' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Contas do mês' })).toBeVisible()
-  await expect(page.getByText('chega na próxima atualização')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Contas do Mês' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mês anterior', exact: true })).toBeVisible()
+  await expect(page.getByText('Total do Mês')).toBeVisible()
+  await expect(page.getByText('chega na próxima atualização')).toHaveCount(0)
 })

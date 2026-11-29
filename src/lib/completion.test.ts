@@ -67,6 +67,16 @@ describe('planCompletion', () => {
     expect(plan.next?.nextDueDate.toISOString()).toBe('2026-11-30T14:32:00.000Z')
   })
 
+  it('TC-21 (AC-10): a recurring task without a due date counts from completion', () => {
+    const plan = planCompletion(
+      makeTask({ isRecurring: true, recurrenceRule: 'DIARIA', nextDueDate: null }),
+      COMPLETED_AT,
+      'HERBERT',
+    )
+
+    expect(plan.next?.nextDueDate.toISOString()).toBe('2026-11-30T14:32:00.000Z')
+  })
+
   it('does not carry the previous assignee to the new occurrence', () => {
     const plan = planCompletion(
       makeTask({ isRecurring: true, recurrenceRule: 'MENSAL', nextDueDate: '2026-12-03T13:00:00.000Z', assignedTo: 'HERBERT' }),

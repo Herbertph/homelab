@@ -35,5 +35,41 @@ export async function createTask(
 
 /** Today as YYYY-MM-DD in the household time zone. */
 export function todayInSaoPaulo(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  return dayInSaoPaulo(0)
+}
+
+/** A day offset from today (negative = past) as YYYY-MM-DD in the household time zone. */
+export function dayInSaoPaulo(offsetDays: number): string {
+  const instant = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(instant)
+}
+
+interface ApiTaskOptions {
+  title?: string
+  description?: string | null
+  category?: string
+  priority?: string
+  assignedTo?: string
+  isRecurring?: boolean
+  recurrenceRule?: string | null
+  nextDueDate?: string | null
+}
+
+/** Seeds a task through the public API (setup only; the behaviour under test stays in the UI). */
+export async function createTaskViaApi(request: APIRequestContext, options: ApiTaskOptions = {}) {
+  const response = await request.post('/api/tasks', {
+    data: {
+      title: 'Tarefa',
+      description: null,
+      category: 'OUTROS',
+      priority: 'NORMAL',
+      assignedTo: 'NINGUEM',
+      isRecurring: false,
+      recurrenceRule: null,
+      nextDueDate: null,
+      ...options,
+    },
+  })
+  expect(response.ok(), `POST /api/tasks failed with ${response.status()}`).toBeTruthy()
+  return (await response.json()) as { task: { id: string; title: string } }
 }

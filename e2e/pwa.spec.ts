@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('AC-16: serves an installable standalone manifest with a dark theme', async ({ request }) => {
+test('TC-31 (AC-16): serves an installable standalone manifest with a dark theme', async ({
+  request,
+}) => {
   const response = await request.get('/manifest.json')
   expect(response.ok()).toBe(true)
 

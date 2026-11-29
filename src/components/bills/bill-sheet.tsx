@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Save, Trash2, X } from 'lucide-react'
+import { Check, Receipt, Save, Trash2, X } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Chip } from '@/components/chip'
 import { useToast } from '@/components/toast'
@@ -140,16 +140,23 @@ export function BillSheet({ bill, onClose }: BillSheetProps) {
             <label htmlFor="bill-title" className="block text-sm font-medium text-zinc-300">
               Título
             </label>
-            <input
-              id="bill-title"
-              name="title"
-              autoFocus
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Energia Enel"
-              aria-invalid={Boolean(errors.title)}
-              className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/25 focus:outline-none"
-            />
+            <div className="relative">
+              <Receipt
+                size={16}
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-500"
+              />
+              <input
+                id="bill-title"
+                name="title"
+                autoFocus
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Energia Enel"
+                aria-invalid={Boolean(errors.title)}
+                className="w-full rounded-xl border border-line bg-surface-2 py-2.5 pr-3 pl-9 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/25 focus:outline-none"
+              />
+            </div>
             {errors.title && (
               <p role="alert" className="text-xs text-red-400">
                 {errors.title}

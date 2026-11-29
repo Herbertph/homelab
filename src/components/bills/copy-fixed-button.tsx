@@ -34,6 +34,7 @@ export function CopyFixedButton({ monthRef }: { monthRef: string }) {
       type="button"
       onClick={handleCopy}
       disabled={busy}
+      aria-busy={busy || undefined}
       className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 text-sm font-semibold text-zinc-200 transition-colors hover:border-zinc-600 hover:text-zinc-50 disabled:opacity-60"
     >
       <Copy size={16} aria-hidden />

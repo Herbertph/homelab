@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Lightbulb, Save, Trash2, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Avatar } from '@/components/avatar'
 import { Chip } from '@/components/chip'
 import { useProfile } from '@/components/profile'
@@ -400,16 +400,36 @@ export function TaskSheetProvider({ children }: TaskSheetProviderProps) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Task | null>(null)
   const [session, setSession] = useState(0)
+  const triggerRef = useRef<HTMLElement | null>(null)
+
+  /** Remember which control opened the sheet so focus can go back to it on close. */
+  function rememberTrigger() {
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active !== document.body) triggerRef.current = active
+  }
+
+  function restoreFocus() {
+    const trigger = triggerRef.current
+    triggerRef.current = null
+    if (trigger?.isConnected) {
+      trigger.focus()
+      return
+    }
+    // The trigger may be gone (deleted card): fall back to the always-present FAB.
+    document.querySelector<HTMLElement>('[aria-label="Nova tarefa"]')?.focus()
+  }
 
   return (
     <TaskSheetContext.Provider
       value={{
         openNew: () => {
+          rememberTrigger()
           setEditing(null)
           setSession((current) => current + 1)
           setOpen(true)
         },
         openEdit: (task: Task) => {
+          rememberTrigger()
           setEditing(task)
           setSession((current) => current + 1)
           setOpen(true)
@@ -417,7 +437,7 @@ export function TaskSheetProvider({ children }: TaskSheetProviderProps) {
       }}
     >
       {children}
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={restoreFocus}>
         {open && (
           <TaskSheet
             key={session}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import { Avatar } from '@/components/avatar'
 import { useProfile } from '@/components/profile'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
@@ -10,6 +11,16 @@ export function ProfileGate() {
   const { profile, ready, setProfile } = useProfile()
   const open = ready && !profile
   const dialogRef = useFocusTrap<HTMLDivElement>(open)
+
+  // The picker has no trigger of its own: once it closes, hand focus to the active profile.
+  useEffect(() => {
+    if (!open) return
+    return () => {
+      document
+        .querySelector<HTMLElement>('[aria-label="Trocar perfil"] [aria-pressed="true"]')
+        ?.focus()
+    }
+  }, [open])
 
   if (!open) return null
 

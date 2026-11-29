@@ -1,8 +1,9 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Save, Trash2, X } from 'lucide-react'
-import { createContext, useContext, useState } from 'react'
+import { Check, Lightbulb, Save, Trash2, X } from 'lucide-react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { Avatar } from '@/components/avatar'
 import { Chip } from '@/components/chip'
 import { useProfile } from '@/components/profile'
 import { useToast } from '@/components/toast'
@@ -56,6 +57,42 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [saving, setSaving] = useState(false)
+  const sheetRef = useRef<HTMLDivElement>(null)
+
+  // The sheet owns the viewport while open: no background scroll, Escape closes.
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      onClose()
+      return
+    }
+    if (event.key !== 'Tab' || !sheetRef.current) return
+
+    const focusable = Array.from(
+      sheetRef.current.querySelectorAll<HTMLElement>(
+        'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => !element.hasAttribute('disabled'))
+    if (focusable.length === 0) return
+
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
 
   function buildPayload(): TaskPayload {
     return {
@@ -118,30 +155,34 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
       onClick={onClose}
     >
       <motion.div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label={task ? 'Editar tarefa' : 'Nova tarefa'}
-        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line border-b-0 bg-surface px-5 pt-3 pb-6 shadow-2xl shadow-black/60"
+        onKeyDown={handleKeyDown}
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border border-line border-b-0 bg-surface px-5 pb-6 shadow-2xl shadow-black/60"
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
         transition={{ type: 'spring', damping: 32, stiffness: 320 }}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-600" aria-hidden />
+        <div className="sticky top-0 z-10 -mx-5 mb-4 border-b border-line/60 bg-surface/95 px-5 pt-3 pb-3 backdrop-blur">
+          <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-zinc-600" aria-hidden />
 
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-zinc-100">
-            {task ? 'Editar Tarefa' : 'Nova Tarefa'}
-          </h2>
-          <button
-            type="button"
-            aria-label="Fechar"
-            onClick={onClose}
-            className="rounded-full border border-line bg-surface-2 p-2 text-zinc-400 hover:text-zinc-100"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-extrabold text-zinc-100">
+              {task ? 'Editar Tarefa' : 'Nova Tarefa'}
+            </h2>
+            <button
+              type="button"
+              aria-label="Fechar"
+              onClick={onClose}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface-2 text-zinc-400 transition-colors hover:text-zinc-100"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -149,16 +190,23 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
             <label htmlFor="task-title" className="block text-sm font-medium text-zinc-300">
               Título
             </label>
-            <input
-              id="task-title"
-              name="title"
-              autoFocus
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Trocar lâmpada da sala"
-              aria-invalid={Boolean(errors.title)}
-              className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none"
-            />
+            <div className="relative">
+              <Lightbulb
+                size={16}
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-500"
+              />
+              <input
+                id="task-title"
+                name="title"
+                autoFocus
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Trocar lâmpada da sala"
+                aria-invalid={Boolean(errors.title)}
+                className="w-full rounded-xl border border-line bg-surface-2 py-2.5 pr-3 pl-9 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/25 focus:outline-none"
+              />
+            </div>
             {errors.title && (
               <p role="alert" className="text-xs text-red-400">
                 {errors.title}
@@ -178,7 +226,7 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Adicione uma descrição..."
               aria-invalid={Boolean(errors.description)}
-              className="w-full resize-none rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:outline-none"
+              className="w-full resize-none rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/25 focus:outline-none"
             />
             {errors.description && (
               <p role="alert" className="text-xs text-red-400">
@@ -228,7 +276,18 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
                   selected={assignedTo === value}
                   onClick={() => setAssignedTo(value)}
                   tone={value === 'NINGUEM' ? 'neutral' : 'amber'}
+                  uppercase={false}
                 >
+                  {value === 'NINGUEM' ? (
+                    <span
+                      aria-hidden
+                      className="flex h-4 w-4 items-center justify-center rounded-full bg-zinc-600 text-[10px] font-bold text-zinc-100"
+                    >
+                      –
+                    </span>
+                  ) : (
+                    <Avatar profile={value} className="h-4 w-4 text-[9px]" />
+                  )}
                   {ASSIGNEE_LABELS[value]}
                 </Chip>
               ))}
@@ -283,7 +342,7 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
                   value={due}
                   onChange={(event) => setDue(event.target.value)}
                   aria-invalid={Boolean(errors.nextDueDate)}
-                  className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-zinc-100 focus:border-amber-400/60 focus:outline-none"
+                  className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-zinc-100 focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/25 focus:outline-none"
                 />
                 {errors.nextDueDate && (
                   <p role="alert" className="text-xs text-red-400">
@@ -308,7 +367,7 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
           <button
             type="submit"
             disabled={saving}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-extrabold text-zinc-950 transition hover:bg-amber-300 disabled:opacity-60"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 text-[15px] font-extrabold text-zinc-950 transition-colors hover:bg-amber-300 disabled:opacity-60"
           >
             {task ? <Check size={18} /> : <Save size={18} />}
             {saving ? 'Salvando...' : 'Salvar'}
@@ -326,14 +385,14 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
                       type="button"
                       onClick={handleDelete}
                       disabled={saving}
-                      className="flex-1 rounded-lg bg-red-500 px-3 py-2 text-sm font-bold text-white disabled:opacity-60"
+                      className="min-h-11 flex-1 rounded-lg bg-red-500 px-3 text-sm font-bold text-white disabled:opacity-60"
                     >
                       Excluir
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmingDelete(false)}
-                      className="flex-1 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-zinc-300"
+                      className="min-h-11 flex-1 rounded-lg border border-line px-3 text-sm font-semibold text-zinc-300"
                     >
                       Cancelar
                     </button>
@@ -343,7 +402,7 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(true)}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 px-4 py-2.5 text-sm font-semibold text-red-300 hover:bg-red-500/10"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 px-4 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/10"
                 >
                   <Trash2 size={16} />
                   Excluir tarefa

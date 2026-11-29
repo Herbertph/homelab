@@ -17,9 +17,18 @@ interface ChipProps {
   children: React.ReactNode
   tone?: Tone
   disabled?: boolean
+  /** Categories, priorities and recurrence rules read better in caps; people's names do not. */
+  uppercase?: boolean
 }
 
-export function Chip({ selected, onClick, children, tone = 'amber', disabled }: ChipProps) {
+export function Chip({
+  selected,
+  onClick,
+  children,
+  tone = 'amber',
+  disabled,
+  uppercase = true,
+}: ChipProps) {
   return (
     <button
       type="button"
@@ -27,10 +36,11 @@ export function Chip({ selected, onClick, children, tone = 'amber', disabled }: 
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'rounded-full border px-3 py-1.5 text-xs font-bold tracking-wide uppercase transition-colors',
+        'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-2 text-[11px] font-bold tracking-wide transition-colors',
+        uppercase && 'uppercase',
         selected
           ? selectedTones[tone]
-          : 'border-line bg-surface-2 text-zinc-300 hover:border-zinc-600',
+          : 'border-line bg-surface-2 text-zinc-300 hover:border-zinc-600 hover:text-zinc-100',
         disabled && 'opacity-50',
       )}
     >

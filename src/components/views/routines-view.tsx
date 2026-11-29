@@ -33,12 +33,35 @@ export function RoutinesView() {
   const [view, setView] = useState<TaskView>('rotinas')
   const list = filterTasks(tasks, view, new Date())
 
+  /** Tablist keyboard support: arrows move between filters, Home/End jump to the ends. */
+  function handleTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End']
+    if (!keys.includes(event.key)) return
+    event.preventDefault()
+
+    const last = FILTERS.length - 1
+    const nextIndex =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? last
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + FILTERS.length) % FILTERS.length
+
+    setView(FILTERS[nextIndex].value)
+    const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+    tabs?.[nextIndex]?.focus()
+  }
+
   return (
-    <div className="space-y-4 px-4 pt-3">
+    <div className="space-y-4 px-4 pt-4">
       <h1 className="text-3xl font-black tracking-tight text-zinc-50">Rotinas</h1>
 
-      <div role="tablist" aria-label="Filtros de rotinas" className="flex gap-2 overflow-x-auto pb-1">
-        {FILTERS.map((filter) => {
+      <div
+        role="tablist"
+        aria-label="Filtros de rotinas"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+      >
+        {FILTERS.map((filter, index) => {
           const active = view === filter.value
           return (
             <button
@@ -46,11 +69,13 @@ export function RoutinesView() {
               role="tab"
               type="button"
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => setView(filter.value)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={cn(
-                'shrink-0 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors',
+                'min-h-10 shrink-0 rounded-xl border px-4 text-sm font-semibold transition-colors',
                 active
-                  ? 'border-zinc-600 bg-surface-2 text-zinc-50'
+                  ? 'border-zinc-500 bg-surface-2 text-zinc-50'
                   : 'border-line bg-surface/60 text-zinc-400 hover:text-zinc-200',
               )}
             >
@@ -60,7 +85,7 @@ export function RoutinesView() {
         })}
       </div>
 
-      <p className="text-xs font-semibold tracking-widest text-zinc-500 uppercase">
+      <p className="text-[11px] font-semibold tracking-[0.14em] text-zinc-500 uppercase">
         {CAPTIONS[view]} · {list.length} {list.length === 1 ? 'tarefa' : 'tarefas'}
       </p>
 

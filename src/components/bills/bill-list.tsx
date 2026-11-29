@@ -16,9 +16,11 @@ export function BillList({ bills, loading }: BillListProps) {
 
   if (bills.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
-        <Receipt size={22} className="mx-auto text-zinc-600" aria-hidden />
-        <p className="mt-3 text-sm text-zinc-400">
+      <div className="rounded-2xl border border-dashed border-line bg-surface/50 px-4 py-12 text-center">
+        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface-2 text-zinc-500">
+          <Receipt size={18} aria-hidden />
+        </span>
+        <p className="mt-3 text-sm leading-relaxed text-zinc-400">
           Nenhuma conta neste mês. Toque em + para adicionar.
         </p>
       </div>
@@ -26,7 +28,7 @@ export function BillList({ bills, loading }: BillListProps) {
   }
 
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-3.5">
       <AnimatePresence initial={false}>
         {bills.map((bill) => (
           <motion.li

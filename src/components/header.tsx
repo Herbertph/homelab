@@ -1,5 +1,6 @@
 'use client'
 
+import { Fragment } from 'react'
 import Link from 'next/link'
 import { Avatar } from '@/components/avatar'
 import { useProfile } from '@/components/profile'
@@ -19,26 +20,28 @@ export function Header() {
         <div
           role="group"
           aria-label="Trocar perfil"
-          className="flex items-center gap-0.5 rounded-full border border-line bg-surface p-1"
+          className="flex shrink-0 items-center rounded-full border border-line bg-surface p-1"
         >
-          {PROFILES.map((value) => {
+          {PROFILES.map((value, index) => {
             const active = profile === value
             return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setProfile(value)}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold transition-colors',
-                  active
-                    ? 'bg-surface-2 text-zinc-50 ring-1 ring-zinc-600'
-                    : 'text-zinc-400 hover:text-zinc-200',
-                )}
-              >
-                <Avatar profile={value} className="h-5 w-5 text-[10px]" />
-                {PROFILE_LABELS[value]}
-              </button>
+              <Fragment key={value}>
+                {index > 0 && <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />}
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setProfile(value)}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-full px-2 py-1.5 text-xs font-semibold transition-colors',
+                    active
+                      ? 'bg-surface-2 text-zinc-50 ring-1 ring-zinc-600'
+                      : 'text-zinc-400 hover:text-zinc-200',
+                  )}
+                >
+                  <Avatar profile={value} className="h-5 w-5 text-[10px]" />
+                  {PROFILE_LABELS[value]}
+                </button>
+              </Fragment>
             )
           })}
         </div>

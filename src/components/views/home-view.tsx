@@ -12,12 +12,12 @@ export function HomeView() {
   const urgent = firstUrgentOpen(tasks)
 
   return (
-    <div className="space-y-4 px-4 pt-3">
+    <div className="space-y-5 px-4 pt-4">
       <UrgentBanner task={urgent} />
 
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-extrabold text-zinc-50">Tarefas de hoje</h1>
-        <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-300">
+        <h1 className="text-2xl font-extrabold tracking-tight text-zinc-50">Tarefas de hoje</h1>
+        <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-300">
           Pendentes ({todayTasks.length})
         </span>
       </div>

@@ -20,21 +20,23 @@ export function UrgentBanner({ task }: UrgentBannerProps) {
   return (
     <div
       role="status"
-      className="animate-urgent-pulse flex items-start gap-3 rounded-2xl border border-red-500/70 bg-red-950/50 p-4"
+      className="animate-urgent-pulse flex items-start gap-3 rounded-2xl border border-red-500/70 bg-gradient-to-b from-red-950/80 to-red-900/30 p-4 shadow-[0_0_28px_-8px_rgb(239_68_68/0.7)]"
     >
-      <span className="relative mt-1 flex h-3 w-3 shrink-0" aria-hidden>
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-70" />
-        <span className="relative inline-flex h-3 w-3 rounded-full bg-red-500" />
+      <span
+        aria-hidden
+        className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-amber-400 ring-1 ring-red-500/40"
+      >
+        <span className="absolute inset-0 rounded-full bg-red-500/25 motion-safe:animate-ping" />
+        <AlertTriangle size={18} className="relative" />
       </span>
-      <AlertTriangle size={20} className="mt-0.5 shrink-0 text-amber-400" aria-hidden />
-      <p className="flex-1 text-base font-semibold leading-snug text-red-100">
-        <span className="font-extrabold text-red-300">URGENTE:</span> {task.title}
+      <p className="min-w-0 flex-1 text-[15px] font-semibold leading-snug break-words text-red-100">
+        <span className="font-black tracking-wide text-red-400">URGENTE:</span> {task.title}
       </p>
       <button
         type="button"
         aria-label="Dispensar alerta"
         onClick={() => setDismissed(true)}
-        className="-mt-1 rounded-full p-1.5 text-red-200/80 hover:text-red-100"
+        className="-mt-1 -mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-red-200/80 transition-colors hover:bg-red-500/15 hover:text-red-100"
       >
         <X size={18} />
       </button>

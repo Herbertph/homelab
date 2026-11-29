@@ -1,6 +1,6 @@
 'use client'
 
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { EmptyState, TaskCard } from '@/components/task-card'
 import type { Task } from '@/lib/types'
 
@@ -16,7 +16,15 @@ export function TaskList({ tasks, emptyMessage }: TaskListProps) {
     <ul className="space-y-3.5">
       <AnimatePresence initial={false}>
         {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} />
+          <motion.li
+            key={task.id}
+            layout
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+          >
+            <TaskCard task={task} />
+          </motion.li>
         ))}
       </AnimatePresence>
     </ul>

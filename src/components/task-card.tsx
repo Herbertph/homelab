@@ -1,6 +1,5 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import {
   AlertTriangle,
   Box,
@@ -93,13 +92,7 @@ export function TaskCard({ task }: { task: Task }) {
 
   if (completed) {
     return (
-      <motion.article
-        layout
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.97 }}
-        className="rounded-2xl border border-line bg-surface p-3.5"
-      >
+      <article className="rounded-2xl border border-line bg-surface p-3.5">
         <div className="flex items-start gap-3">
           <span
             aria-hidden
@@ -122,16 +115,12 @@ export function TaskCard({ task }: { task: Task }) {
             )}
           </div>
         </div>
-      </motion.article>
+      </article>
     )
   }
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.97 }}
+    <article
       className={cn(
         'rounded-2xl border bg-surface p-3.5',
         urgent ? 'border-red-500/40' : 'border-line',
@@ -229,7 +218,7 @@ export function TaskCard({ task }: { task: Task }) {
           Concluir
         </button>
       </div>
-    </motion.article>
+    </article>
   )
 }
 

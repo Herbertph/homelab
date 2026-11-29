@@ -8,6 +8,8 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
 
 **Retest 2026-11-29 (`ac692c7`, review follow-ups):** issues #8, #9 and #10 verified fixed — TC-19 now derives its dates from `now`, `.env.example` is tracked and the clean-clone setup works (TC-46), and the claim route is a single conditional update (TC-43, TC-44) with the 404 path preserved (TC-45). All 42 e2e and 43 unit tests pass.
 
+**Retest 2026-11-29 (`f63d062`, review suggestions):** issues #13 and #14 verified — the dead `activeProfileLabel` export is gone with no references left (TC-48), and the viewport meta no longer sets `maximum-scale`, with a real pinch gesture raising the visual viewport scale (TC-47). TC-34 now also covers 412 px. All 43 e2e and 43 unit tests pass.
+
 ## Traceability summary
 
 | Acceptance criterion | Test cases |
@@ -31,6 +33,8 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
 | AC-17 Contas placeholder | TC-33 |
 | FR-2/FR-12 + interface quality (mockups 01/02/04) | TC-34, TC-35, TC-38, TC-39, TC-40, TC-41, TC-42 |
 | Repository setup (review S-2) | TC-46 |
+| Accessibility (review R-2) | TC-47 |
+| Review cleanup (review R-1) | TC-48 |
 
 ## Test cases
 
@@ -483,13 +487,13 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
 - **Priority:** high
 - **Type:** functional (visual/layout)
 - **Preconditions:** one urgent task and one normal task so every block renders.
-- **Test data:** viewports 360×800, 800×1024, 1400×900.
+- **Test data:** viewports 360×800, 412×915, 800×1024, 1400×900.
 - **Steps:**
   1. Open Início at each viewport, then open the task sheet.
   2. Measure `document.documentElement.scrollWidth` against the viewport width.
   3. Verify header, banner, cards and bottom nav are visible and not clipped.
 - **Expected result:** no horizontal scrolling at any width, the bottom nav stays fixed and reachable, the sheet fits the viewport and the desktop layout keeps a centred mobile column.
-- **Automated by:** `e2e/ui.spec.ts` › `TC-34 (FR-3/FR-7, mockups 01/04): no horizontal overflow at 360, 800 and 1400 px`
+- **Automated by:** `e2e/ui.spec.ts` › `TC-34 (FR-3/FR-7, mockups 01/04): no horizontal overflow at 360, 412, 800 and 1400 px`
 - **Status:** Pass
 
 ### TC-35: the task sheet is keyboard operable
@@ -650,6 +654,31 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
   4. Check `git status` in the clone.
 - **Expected result:** the template exists with `DATABASE_URL` and `TZ`, the copy succeeds, and the copied `.env` stays ignored.
 - **Automated by:** manual check (clean clone) — evidence in `docs/test-reports/homeops-foundation-tasks.md`
+- **Status:** Pass
+
+### TC-47: the viewport meta allows pinch-zoom
+- **Acceptance criterion:** accessibility (review R-2)
+- **Priority:** high
+- **Type:** accessibility
+- **Preconditions:** app running; Pixel 7 emulation.
+- **Test data:** a synthesized pinch with scale factor 2.4.
+- **Steps:**
+  1. Open `/inicio` and read the rendered `<meta name="viewport">`.
+  2. Synthesize a pinch gesture and read `window.visualViewport.scale`.
+- **Expected result:** the meta contains `width=device-width` and `initial-scale=1`, has no `maximum-scale`/`user-scalable=no`, and the pinch raises the visual viewport scale above 1.5 while the shell stays reachable.
+- **Automated by:** `e2e/metadata.spec.ts` › `TC-47 (review R-2): the viewport allows pinch-zoom and keeps the mobile layout`
+- **Status:** Pass
+
+### TC-48: the dead `activeProfileLabel` export is gone
+- **Acceptance criterion:** review cleanup (review R-1)
+- **Priority:** low
+- **Type:** functional
+- **Preconditions:** branch checked out.
+- **Steps:**
+  1. Search the source tree for `activeProfileLabel`.
+  2. Run the unit suite and the build.
+- **Expected result:** no references remain, `PROFILE_LABELS` is still used by the components that need it, and unit/build pass.
+- **Automated by:** static check (`grep`) + build — evidence in `docs/test-reports/homeops-foundation-tasks.md`
 - **Status:** Pass
 
 ## Not covered

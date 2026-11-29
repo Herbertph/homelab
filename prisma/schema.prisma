@@ -1,4 +1,4 @@
-// HomeOps — Prisma schema (PR 1: Tasks only).
+// HomeOps — Prisma schema (Tasks from PR 1, Bills from PR 2).
 // SQLite does not support Prisma enums, so enum-like fields are stored as
 // strings and validated in `src/lib/validation.ts`.
 
@@ -27,4 +27,21 @@ model Task {
   completedBy    String?
 
   @@index([status, completedAt])
+}
+
+model Bill {
+  id        String    @id @default(cuid())
+  title     String
+  amount    Float
+  category  String    @default("OUTROS")
+  monthRef  String
+  dueDay    Int
+  isFixed   Boolean   @default(false)
+  status    String    @default("PENDENTE")
+  paidBy    String    @default("NINGUEM")
+  paidAt    DateTime?
+  notes     String?
+  createdAt DateTime  @default(now())
+
+  @@index([monthRef, status])
 }

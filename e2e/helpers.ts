@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { currentMonthRef } from '../src/lib/duedate'
 
 /** Removes every task so each test starts from an empty house. */
 export async function resetTasks(request: APIRequestContext) {
@@ -72,4 +73,71 @@ export async function createTaskViaApi(request: APIRequestContext, options: ApiT
   })
   expect(response.ok(), `POST /api/tasks failed with ${response.status()}`).toBeTruthy()
   return (await response.json()) as { task: { id: string; title: string } }
+}
+
+/** Removes every bill so each test starts from a clean month. */
+export async function resetBills(request: APIRequestContext) {
+  const response = await request.get('/api/bills')
+  const { bills } = (await response.json()) as { bills: Array<{ id: string }> }
+  for (const bill of bills) {
+    await request.delete(`/api/bills/${bill.id}`)
+  }
+}
+
+interface ApiBillOptions {
+  title?: string
+  amount?: number
+  category?: string
+  monthRef?: string
+  dueDay?: number
+  isFixed?: boolean
+  notes?: string | null
+}
+
+export interface ApiBill {
+  id: string
+  title: string
+  amount: number
+  category: string
+  monthRef: string
+  dueDay: number
+  isFixed: boolean
+  status: string
+  paidBy: string
+  paidAt: string | null
+  notes: string | null
+}
+
+/** Seeds a bill through the public API (setup only; UI behaviour stays in the page). */
+export async function createBillViaApi(request: APIRequestContext, options: ApiBillOptions = {}) {
+  const response = await request.post('/api/bills', {
+    data: {
+      title: 'Conta',
+      amount: 100,
+      category: 'OUTROS',
+      monthRef: currentMonthRef(),
+      dueDay: 10,
+      isFixed: false,
+      notes: null,
+      ...options,
+    },
+  })
+  expect(response.ok(), `POST /api/bills failed with ${response.status()}`).toBeTruthy()
+  return (await response.json()) as { bill: ApiBill }
+}
+
+export async function payBillViaApi(
+  request: APIRequestContext,
+  id: string,
+  profile: 'HERBERT' | 'JESSIKA' = 'HERBERT',
+) {
+  const response = await request.post(`/api/bills/${id}/pay`, { data: { profile } })
+  expect(response.ok(), `POST /api/bills/${id}/pay failed with ${response.status()}`).toBeTruthy()
+  return (await response.json()) as { bill: ApiBill; changed: boolean }
+}
+
+export async function listBills(request: APIRequestContext): Promise<ApiBill[]> {
+  const response = await request.get('/api/bills')
+  const { bills } = (await response.json()) as { bills: ApiBill[] }
+  return bills
 }

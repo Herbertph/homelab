@@ -9,7 +9,10 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useBills } from '@/hooks/useBills'
 import { useTasks } from '@/hooks/useTasks'
+import { hasDueSoonBills } from '@/lib/bills'
+import { currentMonthRef } from '@/lib/duedate'
 import { countOpen } from '@/lib/filters'
 import { cn } from '@/lib/cn'
 
@@ -29,7 +32,9 @@ const ITEMS: NavItem[] = [
 export function BottomNav() {
   const pathname = usePathname()
   const { tasks } = useTasks()
+  const { bills } = useBills()
   const openCount = countOpen(tasks)
+  const billsDue = hasDueSoonBills(bills, currentMonthRef())
 
   return (
     <nav aria-label="Navegação principal" className="safe-bottom fixed inset-x-0 bottom-0 z-30">
@@ -38,17 +43,21 @@ export function BottomNav() {
           {ITEMS.map((item) => {
             const active = pathname === item.href
             const showBadge = item.href === '/historico' && openCount > 0
+            const showBillsDot = item.href === '/contas' && billsDue
             const Icon = item.icon
+
+            const labelParts = [item.label]
+            if (showBillsDot) labelParts.push('contas vencidas ou vencendo hoje')
+            if (showBadge) {
+              labelParts.push(`${openCount} ${openCount === 1 ? 'tarefa aberta' : 'tarefas abertas'}`)
+            }
+
             return (
               <li key={item.href} className="flex-1">
                 <Link
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  aria-label={
-                    showBadge
-                      ? `${item.label}, ${openCount} ${openCount === 1 ? 'tarefa aberta' : 'tarefas abertas'}`
-                      : undefined
-                  }
+                  aria-label={labelParts.length > 1 ? labelParts.join(', ') : undefined}
                   className={cn(
                     'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-semibold transition-colors',
                     active
@@ -66,6 +75,13 @@ export function BottomNav() {
                       >
                         {openCount}
                       </span>
+                    )}
+                    {showBillsDot && (
+                      <span
+                        data-testid="bills-due-dot"
+                        aria-hidden
+                        className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-surface"
+                      />
                     )}
                   </span>
                   {item.label}

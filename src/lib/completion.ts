@@ -2,7 +2,7 @@
 // The API route persists what this function returns.
 
 import { nextOccurrence } from './recurrence'
-import type { Category, Priority, Profile, RecurrenceRule, Task } from './types'
+import type { Category, Priority, Profile, RecurrenceRule } from './types'
 
 export interface NextOccurrenceData {
   title: string
@@ -22,10 +22,15 @@ export interface CompletionPlan {
   next: NextOccurrenceData | null
 }
 
-export type CompletableTask = Pick<
-  Task,
-  'title' | 'description' | 'category' | 'priority' | 'isRecurring' | 'recurrenceRule' | 'nextDueDate'
->
+export interface CompletableTask {
+  title: string
+  description: string | null
+  category: Category
+  priority: Priority
+  isRecurring: boolean
+  recurrenceRule: RecurrenceRule | null
+  nextDueDate: Date | string | null
+}
 
 export function planCompletion(
   task: CompletableTask,

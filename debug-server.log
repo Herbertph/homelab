@@ -1,0 +1,21 @@
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "e2e.db" at "file:../data/e2e.db"
+
+1 migration found in prisma/migrations
+
+
+No pending migrations to apply.
+   ▲ Next.js 15.5.29
+   - Local:        http://127.0.0.1:3199
+   - Network:      http://127.0.0.1:3199
+
+ ✓ Starting...
+ ✓ Ready in 1995ms
+ ○ Compiling /api/tasks ...
+ ✓ Compiled /api/tasks in 739ms (318 modules)
+ POST /api/tasks 201 in 946ms
+ ✓ Compiled /api/tasks/[id]/complete in 285ms (322 modules)
+ POST /api/tasks/cmx22s08t0000l3n4sqmdjgyh/complete 200 in 882ms
+ ✓ Compiled /api/tasks/[id] in 163ms (324 modules)
+ DELETE /api/tasks/cmx22s08t0000l3n4sqmdjgyh 204 in 709ms
+ DELETE /api/tasks/cmx22s5hn0001l3n4wjnbu6s8 204 in 25ms

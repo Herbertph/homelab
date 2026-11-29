@@ -1,0 +1,34 @@
+'use client'
+
+import { AnimatePresence } from 'framer-motion'
+import { EmptyState, TaskCard } from '@/components/task-card'
+import type { Task } from '@/lib/types'
+
+interface TaskListProps {
+  tasks: Task[]
+  emptyMessage: string
+}
+
+export function TaskList({ tasks, emptyMessage }: TaskListProps) {
+  if (tasks.length === 0) return <EmptyState message={emptyMessage} />
+
+  return (
+    <ul className="space-y-3">
+      <AnimatePresence initial={false}>
+        {tasks.map((task) => (
+          <TaskCard key={task.id} task={task} />
+        ))}
+      </AnimatePresence>
+    </ul>
+  )
+}
+
+export function ListSkeleton() {
+  return (
+    <div className="space-y-3" aria-hidden>
+      {[0, 1, 2].map((index) => (
+        <div key={index} className="h-28 animate-pulse rounded-2xl border border-line bg-surface" />
+      ))}
+    </div>
+  )
+}

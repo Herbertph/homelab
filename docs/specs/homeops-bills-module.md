@@ -48,7 +48,7 @@ No other model changes (the `completedBy` amendment to `Task` is already merged)
 - **FR-3 Bill list.** Rows per mockup 03: category icon (Lucide), title, `R$ <amount> • vence dia <dueDay> • <status>`; badge `PAGO` (emerald, with "PAGO por <name>") or `PENDENTE` (amber). When the due date (month+dueDay clamped, America/Sao_Paulo) is today, the row shows a "vence hoje" alert (amber); when it is past and still `PENDENTE`, an "atrasada" alert (red).
 - **FR-4 One-tap pay + undo.** "Marcar como Pago" sets `status=PAGO`, `paidBy` = active profile, `paidAt` = now, with brief visual feedback and an **Undo** affordance (toast/action) for accidental taps. Undo reverts to `PENDENTE`, clears `paidBy`/`paidAt`. Paying an already-paid bill is a no-op (idempotent, no duplicate state change).
 - **FR-5 CRUD via bottom sheet.** The FAB on the Contas tab opens the bill sheet (create/edit): Título, Valor (BRL input accepting `245,90` and `245.90`, normalized on blur), Categoria (chips, default OUTROS), Dia de vencimento (1–31), flag "Conta fixa mensal", Observações/Pix. Editing reuses the sheet pre-filled; delete requires confirmation (same pattern as tasks). Unpay/edit remains allowed on paid bills (see assumptions).
-- **FR-6 Copy fixed bills.** When the selected month has **zero** bills and the previous month has fixed bills, show "Copiar contas fixas do mês anterior" (mockup 03). Tapping copies every `isFixed` bill from the immediately previous `monthRef` into the selected month: same title, category, dueDay, notes and amount, `status=PENDENTE`, `paidBy=NINGUEM`, `paidAt=null`. Feedback confirms how many were copied; the button disappears as soon as the month has any bills. If the previous month has no fixed bills, a toast says there was nothing to copy.
+- **FR-6 Copy fixed bills.** *(Amended after review: the button shows whenever the selected month has zero bills, even without fixed bills in the previous month.)* Show "Copiar contas fixas do mês anterior" while the selected month has no bills (mockup 03). Tapping copies every `isFixed` bill from the immediately previous `monthRef` into the selected month: same title, category, dueDay, notes and amount, `status=PENDENTE`, `paidBy=NINGUEM`, `paidAt=null`. Feedback confirms how many were copied; the button disappears as soon as the month has any bills. If the previous month has no fixed bills, a toast says there was nothing to copy.
 - **FR-7 Tab indicator.** The Contas tab shows a small green dot when the **current** month has any `PENDENTE` bill that is overdue or due today (mockup 03 shows a dot on the Contas icon); hidden otherwise.
 - **FR-8 Sync.** Bills reuse the PR-1 sync pattern: poll every 5 s + refetch on focus/`visibilitychange` + refetch after each mutation, so both phones converge.
 - **FR-9 UI language.** All user-facing text in pt-BR; code/comments/docs in English.
@@ -56,7 +56,7 @@ No other model changes (the `completedBy` amendment to `Task` is already merged)
 ## Acceptance criteria
 
 - **AC-1 Month navigation and empty state.**
-  Given the Contas tab, when the user opens it, then the current month ("Novembro 2026" style) is selected; when `<`/`>` is tapped, the list, cards and progress update to that month; when a month has no bills, then cards show `R$ 0,00`, the progress section is hidden, an empty-state message is shown and — if the previous month has fixed bills — the copy button is shown.
+  Given the Contas tab, when the user opens it, then the current month ("Novembro 2026" style) is selected; when `<`/`>` is tapped, the list, cards and progress update to that month; when a month has no bills, then cards show `R$ 0,00`, the progress section is hidden, an empty-state message is shown and the copy button is shown *(amended: always on empty months)*.
 - **AC-2 Summary math.**
   Given a month with bills totaling R$ 1.240,00 where R$ 850,00 are paid, then the cards show Total R$ 1.240,00, Já Pago R$ 850,00 (emerald), Falta Pagar R$ 390,00 (amber) and the progress bar reads "68,5% pago" with a proportionally filled bar.
 - **AC-3 Pay with one tap.**
@@ -70,7 +70,7 @@ No other model changes (the `completedBy` amendment to `Task` is already merged)
 - **AC-7 Edit and delete.**
   Given an existing bill, tapping its row opens the sheet pre-filled; changing the amount and saving updates the row and cards immediately. Delete requires confirmation; confirmed delete removes the row and updates the cards; cancel changes nothing.
 - **AC-8 Due-date alerts and clamping.**
-  Given today is Nov 29, 2026: a PENDENTE bill with dueDay 29 in the viewed month shows "vence hoje" (amber); dueDay 10 shows "atrasada" (red) only while the viewed month is the current month; a PAGO bill shows no due alert. Given dueDay 31 in a 30-day month, the due date clamps to day 30 (no alert before the last day; overdue logic uses the clamped date).
+  Given today is Nov 29, 2026: a PENDENTE bill with dueDay 29 in the viewed month shows "vence hoje" (amber) — only on the exact clamped date; dueDay 10 shows "atrasada" (red) in **any** viewed month, because the due date is computed from the bill's own `monthRef` *(amended after review, confirming assumption 7)*; a PAGO bill shows no due alert. Given dueDay 31 in a 30-day month, the due date clamps to day 30 (no alert before the last day; overdue logic uses the clamped date).
 - **AC-9 Copy fixed bills (happy path).**
   Given Outubro has 3 fixed bills and Novembro has none, when the copy button is tapped, then 3 PENDENTE bills appear in Novembro with the same title/category/dueDay/notes/amount, `paidBy=NINGUEM`, and the button disappears. Given a fixed bill is paid in Outubro, the copy is still PENDENTE (payment status is never copied).
 - **AC-10 Copy edge cases.**
@@ -92,7 +92,7 @@ No other model changes (the `completedBy` amendment to `Task` is already merged)
 4. Green dot on the Contas tab reflects overdue/due-today pending bills of the **current** month regardless of the month being viewed.
 5. Category default in the sheet is OUTROS; due day is required.
 6. Amount cap 999999.99 and title ≤ 120 / notes ≤ 500 chars (mirrors task limits).
-7. Due-date alerts ("atrasada") only render in the viewed month's own context — an overdue bill listed in a past month stays "atrasada" there too (its due date is relative to that monthRef).
+7. *(Confirmed by review)* "Atrasada" renders in any viewed month whenever the bill's clamped due datetime (computed from its own `monthRef`) has passed and the bill is still PENDENTE; "vence hoje" only on the exact date.
 8. No pagination for bills (a household has < 50/month); revisit with #11 hardening if it ever grows.
 
 ## Technical notes

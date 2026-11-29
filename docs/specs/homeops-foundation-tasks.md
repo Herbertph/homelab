@@ -104,8 +104,8 @@ The `Bill` model is introduced in PR 2 and must NOT be added now.
   Given a task was created, when the container is restarted (`docker compose restart`), then the task is still present after startup (SQLite in the `/app/data` volume).
 - **AC-16 PWA and Docker run.**
   Given the built image, when `docker compose up -d` is run, then the app answers on port 3000 with `restart: unless-stopped` set; the served `manifest.json` has `display: "standalone"` and a dark theme color, and the browser offers "Install app".
-- **AC-17 Contas placeholder.**
-  Given the Contas tab, then it renders a friendly pt-BR placeholder ("chega na próxima atualização" style) with the same dark styling; no bills UI from the mockup is required in this PR.
+- **AC-17 Contas placeholder.** *(Superseded by the bills module — `docs/specs/homeops-bills-module.md` replaces the placeholder with the real Contas UI.)*
+  Given the Contas tab (before PR 2), then it renders a friendly pt-BR placeholder ("chega na próxima atualização" style) with the same dark styling; no bills UI from the mockup is required in this PR.
 
 ## Assumptions to confirm in review
 

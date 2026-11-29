@@ -45,6 +45,7 @@ This PR delivers the application foundation (stack, dark theme, bottom navigatio
 - `nextDueDate`: DateTime? (required when `isRecurring` is true)
 - `createdAt`: DateTime (default now)
 - `completedAt`: DateTime?
+- `completedBy`: Enum `NINGUEM | HERBERT | JESSIKA` — set when the task is completed (who did it). *(Amended R-3, review round 3 of PR #7: required by FR-5 and present in the shipped schema; the spec now matches the implementation.)*
 
 The `Bill` model is introduced in PR 2 and must NOT be added now.
 
@@ -59,7 +60,7 @@ The `Bill` model is introduced in PR 2 and must NOT be added now.
   1. If `previousDue` exists and is in the future: `previousDue + interval` (interval: DIARIA +1 day, SEMANAL +7 days, QUINZENAL +14 days, MENSAL +1 calendar month).
   2. If `previousDue` is missing or already in the past at completion time: `completedAt + interval`.
 - **FR-7 Views.**
-  - **Início:** urgent banner (FR-3) + "Tarefas de hoje" list of open (`PENDENTE`/`EM_ANDAMENTO`) tasks due today or overdue, with a "Pendentes (n)" counter (mockup 01).
+  - **Início:** urgent banner (FR-3) + "Tarefas de hoje" list of open (`PENDENTE`/`EM_ANDAMENTO`) tasks due today, overdue **or without a due date** (undated open tasks belong to Hoje — *(amended R-3)*), with a "Pendentes (n)" counter (mockup 01).
   - **Rotinas:** filter chips Hoje / Urgentes / Rotinas / Histórico (mockup 02). Rotinas lists open recurring tasks with "Próxima: <date/time>"; Histórico lists completed tasks newest first; Urgentes lists open urgent tasks; Hoje shows today/overdue open tasks.
   - **Histórico:** completed tasks with who completed them and when.
   - Every list has a friendly empty state in pt-BR.
@@ -92,7 +93,7 @@ The `Bill` model is introduced in PR 2 and must NOT be added now.
 - **AC-10 Recurring completion edge cases.**
   Given a DIARIA task whose `nextDueDate` is already in the past when completed, then the new occurrence's due date = completion date + 1 day. Given a recurring task with no `nextDueDate` (data imported/legacy), then the same rule applies (completion + interval).
 - **AC-11 Filters and empty states.**
-  Given the Rotinas tab, when each chip is selected, then: Hoje shows open tasks due today or overdue; Urgentes shows open urgent tasks; Rotinas shows open recurring tasks with "Próxima: …"; Histórico shows completed tasks newest first. Given any filter has no items, then its empty-state message is shown instead of an empty screen.
+  Given the Rotinas tab, when each chip is selected, then: Hoje shows open tasks due today, overdue or undated; Urgentes shows open urgent tasks; Rotinas shows open recurring tasks with "Próxima: …"; Histórico shows completed tasks newest first. Given any filter has no items, then its empty-state message is shown instead of an empty screen.
 - **AC-12 Navigation badge.**
   Given 3 open tasks (any mix of PENDENTE/EM_ANDAMENTO), then the Histórico tab shows a red badge "3"; completing or deleting all open tasks hides the badge.
 - **AC-13 Cross-device sync.**

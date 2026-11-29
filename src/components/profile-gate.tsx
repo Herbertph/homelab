@@ -2,16 +2,20 @@
 
 import { Avatar } from '@/components/avatar'
 import { useProfile } from '@/components/profile'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { PROFILE_LABELS, PROFILES } from '@/lib/types'
 
 /** First-use profile picker (FR-1, AC-1): no password, stored in localStorage. */
 export function ProfileGate() {
   const { profile, ready, setProfile } = useProfile()
+  const open = ready && !profile
+  const dialogRef = useFocusTrap<HTMLDivElement>(open)
 
-  if (!ready || profile) return null
+  if (!open) return null
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-question"

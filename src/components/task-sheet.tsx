@@ -2,11 +2,12 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Lightbulb, Save, Trash2, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { Avatar } from '@/components/avatar'
 import { Chip } from '@/components/chip'
 import { useProfile } from '@/components/profile'
 import { useToast } from '@/components/toast'
+import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { useTasks, type TaskPayload } from '@/hooks/useTasks'
 import { cn } from '@/lib/cn'
 import { formatDateTimeLabel, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/dates'
@@ -57,9 +58,9 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [saving, setSaving] = useState(false)
-  const sheetRef = useRef<HTMLDivElement>(null)
+  const sheetRef = useFocusTrap<HTMLDivElement>(true, onClose)
 
-  // The sheet owns the viewport while open: no background scroll, Escape closes.
+  // The sheet owns the viewport while open: no background scroll.
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -67,32 +68,6 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
       document.body.style.overflow = previousOverflow
     }
   }, [])
-
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      onClose()
-      return
-    }
-    if (event.key !== 'Tab' || !sheetRef.current) return
-
-    const focusable = Array.from(
-      sheetRef.current.querySelectorAll<HTMLElement>(
-        'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])',
-      ),
-    ).filter((element) => !element.hasAttribute('disabled'))
-    if (focusable.length === 0) return
-
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault()
-      first.focus()
-    }
-  }
 
   function buildPayload(): TaskPayload {
     return {
@@ -159,7 +134,6 @@ export function TaskSheet({ task, onClose }: TaskSheetProps) {
         role="dialog"
         aria-modal="true"
         aria-label={task ? 'Editar tarefa' : 'Nova tarefa'}
-        onKeyDown={handleKeyDown}
         className="max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border border-line border-b-0 bg-surface px-5 pb-6 shadow-2xl shadow-black/60"
         initial={{ y: '100%' }}
         animate={{ y: 0 }}

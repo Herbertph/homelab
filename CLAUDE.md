@@ -9,7 +9,7 @@ Built with a multi-agent pipeline: requirements analyst → developer → tester
 - **App:** Next.js 15 (App Router) + React 19 + TypeScript, mobile-first.
 - **Styling:** Tailwind CSS v4 (CSS-first tokens in `src/app/globals.css`), Lucide icons, Framer Motion.
 - **Data:** Prisma ORM 6 + SQLite. Local file `./data/homeops.db` (gitignored); in Docker `file:/app/data/homeops.db` on a named volume.
-- **Pure logic:** `src/lib/*` holds all business rules (recurrence math, filters, validation, pt-BR date formatting). No Prisma or React imports there.
+- **Pure logic:** `src/lib/*` holds all business rules (recurrence math, filters, validation, pt-BR date/currency formatting, bill summary and due dates). No Prisma or React imports there.
 - **Tests:** Vitest for pure logic (`src/**/*.test.ts`), Playwright for end-to-end (`e2e/`, Pixel 7 viewport).
 - **Deploy:** multi-stage `Dockerfile` (standalone output, non-root user) + `docker-compose.yml` with `restart: unless-stopped`.
 - **PWA:** `public/manifest.json` (`display: standalone`, dark theme), icons in `public/icons/`.
@@ -45,23 +45,31 @@ The hosted homelab instance runs on port 4545 — tests and local dev must never
 
 ```
 prisma/
-  schema.prisma              Task model
+  schema.prisma              Task and Bill models
   migrations/                SQL migrations applied with `prisma migrate deploy`
 src/
   app/
     layout.tsx               dark shell, metadata, PWA manifest link
     page.tsx                 redirects to /inicio
-    inicio|rotinas|contas|historico/page.tsx   tab pages
+    inicio|rotinas|historico/page.tsx          task tabs
+    contas/page.tsx          Bills module (month navigation, cards, list)
     api/tasks/               GET, POST
     api/tasks/[id]/          PATCH, DELETE
     api/tasks/[id]/claim/    POST   "Peguei"
     api/tasks/[id]/complete/ POST   "Concluir" + recurrence regeneration
+    api/bills/               GET (?month=YYYY-MM), POST
+    api/bills/[id]/          PATCH, DELETE
+    api/bills/[id]/pay/      POST   idempotent one-tap payment
+    api/bills/[id]/unpay/    POST   Undo
+    api/bills/copy-fixed/    POST   copy the previous month's fixed bills
   components/                shell, header, profile picker, bottom sheet, cards, views
+  components/bills/          month switcher, summary cards, progress, bill row/sheet, copy button
   hooks/useTasks.tsx         tasks context: 5 s polling + focus/visibility refetch
+  hooks/useBills.tsx         bills context (same sync) + selected month
   lib/                       pure logic: types, recurrence, filters, validation, dates,
-                             completion plan, serialization, prisma client
+                             currency, bill summary/due dates, serialization, prisma client
   lib/*.test.ts              Vitest suites (named after AC-n when they map to a criterion)
-e2e/                         Playwright suites (AC-n in every test title)
+e2e/                         Playwright suites (AC-n/TC-n in every test title)
 scripts/e2e-server.mjs       throwaway server for Playwright
 ```
 
@@ -72,7 +80,10 @@ scripts/e2e-server.mjs       throwaway server for Playwright
 - "Today", due dates and timestamps are computed in `America/Sao_Paulo` (`src/lib/dates.ts`).
 - Open tasks without a due date belong to Início (and the Hoje filter) — otherwise a one-off task created without a date would never be visible.
 - Recurrence math lives in `src/lib/recurrence.ts` (`nextOccurrence`) and is planned in `src/lib/completion.ts`; the API route only persists the plan.
-- The Bills domain (`Bill` model, Contas flow) is PR 2 and must not be added here.
+- Bills belong to a `monthRef` (`YYYY-MM`) and store `dueDay` 1–31; `src/lib/duedate.ts` clamps the day to the month length (31 in April = 30) when computing "vence hoje"/"atrasada" in `America/Sao_Paulo`.
+- Paying is idempotent: `POST /api/bills/[id]/pay` flips only a `PENDENTE` row with a conditional `updateMany` (same pattern as `/claim` and `/complete`), so a second tap from the other phone keeps the original `paidBy`/`paidAt`.
+- `POST /api/bills/copy-fixed` copies only `isFixed` bills of the previous `monthRef`, always as `PENDENTE`/`NINGUEM`, inside one transaction; it refuses a month that already has bills.
+- Money is stored as `Float` in reais and parsed/formatted by `src/lib/currency.ts` (`parseAmount`, `formatCurrency`); amounts are 0 < amount ≤ 999999.99.
 
 ## Conventions
 

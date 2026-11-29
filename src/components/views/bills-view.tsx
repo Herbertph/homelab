@@ -23,18 +23,16 @@ export function BillsView() {
   const summary = summarizeBills(monthBills)
 
   return (
-    <div className="space-y-4 px-4 pt-3">
-      <h1 className="text-center text-2xl font-black tracking-tight text-zinc-50">
-        Contas do Mês
-      </h1>
+    <div className="space-y-5 px-4 pt-4">
+      <h1 className="text-center text-3xl font-black tracking-tight text-zinc-50">Contas do Mês</h1>
 
       <MonthSwitcher monthRef={monthRef} onChange={setMonthRef} />
 
-      <SummaryCards summary={summary} />
+      <SummaryCards summary={summary} loading={loading} />
 
       {monthBills.length > 0 && <PaymentProgress percent={summary.percent} />}
 
-      <h2 className="text-lg font-bold text-zinc-50">Contas deste mês</h2>
+      <h2 className="text-xl font-bold text-zinc-50">Contas deste mês</h2>
 
       <BillList bills={monthBills} loading={loading} />
 

@@ -21,7 +21,7 @@ export function MonthSwitcher({ monthRef, onChange }: MonthSwitcherProps) {
         <ChevronLeft size={22} aria-hidden />
       </button>
 
-      <p aria-live="polite" className="text-lg font-bold text-zinc-100">
+      <p aria-live="polite" className="text-xl font-bold text-zinc-100">
         {formatMonthRef(monthRef)}
       </p>
 

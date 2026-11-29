@@ -23,26 +23,25 @@ export async function POST(request: Request, { params }: RouteContext) {
     return NextResponse.json({ errors: { profile: 'Perfil inválido.' } }, { status: 400 })
   }
 
-  const existing = await prisma.task.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ errors: { form: 'Tarefa não encontrada.' } }, { status: 404 })
+  const completedAt = new Date()
 
-  if (existing.status === 'CONCLUIDA') {
-    return NextResponse.json({ task: toApiTask(existing), next: null })
+  // Claim the completion with one conditional UPDATE: concurrent taps for the
+  // same occurrence can only match once, so only one request regenerates it.
+  const claimed = await prisma.task.updateMany({
+    where: { id, status: { in: ['PENDENTE', 'EM_ANDAMENTO'] } },
+    data: { status: 'CONCLUIDA', completedAt, completedBy: body.profile },
+  })
+
+  const completed = await prisma.task.findUnique({ where: { id } })
+  if (!completed) return NextResponse.json({ errors: { form: 'Tarefa não encontrada.' } }, { status: 404 })
+
+  if (claimed.count === 0) {
+    // Already completed (double tap): answer without creating a second occurrence.
+    return NextResponse.json({ task: toApiTask(completed), next: null })
   }
 
-  const plan = planCompletion(toApiTask(existing), new Date(), body.profile)
-
-  const [completed, next] = await prisma.$transaction([
-    prisma.task.update({
-      where: { id },
-      data: {
-        status: 'CONCLUIDA',
-        completedAt: plan.completedAt,
-        completedBy: plan.completedBy,
-      },
-    }),
-    ...(plan.next ? [prisma.task.create({ data: plan.next })] : []),
-  ])
+  const plan = planCompletion(toApiTask(completed), completedAt, body.profile)
+  const next = plan.next ? await prisma.task.create({ data: plan.next }) : null
 
   return NextResponse.json({
     task: toApiTask(completed),

@@ -1,6 +1,13 @@
 # Dependencies and build output
 node_modules/
 dist/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local SQLite database (Docker keeps it in the named volume)
+data/
 
 # Playwright
 test-results/

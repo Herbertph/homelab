@@ -1,0 +1,30 @@
+// HomeOps — Prisma schema (PR 1: Tasks only).
+// SQLite does not support Prisma enums, so enum-like fields are stored as
+// strings and validated in `src/lib/validation.ts`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Task {
+  id             String    @id @default(cuid())
+  title          String
+  description    String?
+  category       String    @default("OUTROS")
+  priority       String    @default("NORMAL")
+  status         String    @default("PENDENTE")
+  assignedTo     String    @default("NINGUEM")
+  isRecurring    Boolean   @default(false)
+  recurrenceRule String?
+  nextDueDate    DateTime?
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+  completedBy    String?
+
+  @@index([status, completedAt])
+}

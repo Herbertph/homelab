@@ -16,7 +16,9 @@ async function listTasks(request: import('@playwright/test').APIRequestContext) 
   return tasks
 }
 
-test('(#10) claiming a completed task is rejected and keeps it completed', async ({ request }) => {
+test('TC-43 (AC-7): claiming a completed task is rejected and keeps it completed', async ({
+  request,
+}) => {
   await resetTasks(request)
   const { task } = await createTaskViaApi(request, { title: 'Trocar filtro' })
 
@@ -28,7 +30,7 @@ test('(#10) claiming a completed task is rejected and keeps it completed', async
   expect(stored?.status).toBe('CONCLUIDA')
 })
 
-test('(#10) a claim racing a completion never resurrects the completed task', async ({
+test('TC-44 (AC-7): a claim racing a completion never resurrects the completed task', async ({
   request,
 }) => {
   // The race window is narrow, so probe it a few times; one resurrection is enough to fail.
@@ -53,4 +55,17 @@ test('(#10) a claim racing a completion never resurrects the completed task', as
     expect(completed, `attempt ${attempt}: completed instances`).toHaveLength(1)
     expect(open, `attempt ${attempt}: open occurrences (only the regenerated one)`).toHaveLength(1)
   }
+})
+
+test('TC-45 (AC-7): claiming a nonexistent task returns 404 and creates nothing', async ({
+  request,
+}) => {
+  await resetTasks(request)
+
+  const claim = await request.post('/api/tasks/does-not-exist/claim', {
+    data: { profile: 'HERBERT' },
+  })
+
+  expect(claim.status()).toBe(404)
+  expect(await listTasks(request)).toHaveLength(0)
 })

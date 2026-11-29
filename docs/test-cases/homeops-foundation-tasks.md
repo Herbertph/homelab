@@ -1,10 +1,12 @@
 # Test cases — HomeOps App Foundation & Tasks Module (PR 1)
 
 Spec: `docs/specs/homeops-foundation-tasks.md`
-Branch: `feature/homeops-foundation-tasks`
+Branch: `fix/review-should-fixes` (round 3; originally `feature/homeops-foundation-tasks`)
 Environment under test: local Node 22 + Next.js dev server on port `3123` (`scripts/e2e-server.mjs`, SQLite `data/e2e.db`) and the Docker image built from `Dockerfile`.
 
 **Retest 2026-11-29 (`eb2b430`):** issues #1–#5 verified fixed — TC-36, TC-37, TC-40, TC-41 and TC-42 now pass; all 39 e2e and 43 unit tests pass. Issue #6 (failure-path atomicity of completion) was opened in the same retest and is a minor backlog item.
+
+**Retest 2026-11-29 (`ac692c7`, review follow-ups):** issues #8, #9 and #10 verified fixed — TC-19 now derives its dates from `now`, `.env.example` is tracked and the clean-clone setup works (TC-46), and the claim route is a single conditional update (TC-43, TC-44) with the 404 path preserved (TC-45). All 42 e2e and 43 unit tests pass.
 
 ## Traceability summary
 
@@ -16,7 +18,7 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
 | AC-4 Create validation (unhappy paths) | TC-7, TC-8, TC-9, TC-10 |
 | AC-5 Edit and delete | TC-11, TC-12 |
 | AC-6 Urgent banner behavior | TC-13, TC-14, TC-15 |
-| AC-7 "Peguei" | TC-16, TC-17 |
+| AC-7 "Peguei" | TC-16, TC-17, TC-43, TC-44, TC-45 |
 | AC-8 "Concluir" a non-recurring task | TC-18 |
 | AC-9 "Concluir" a recurring task (normal case) | TC-19, TC-37 |
 | AC-10 Recurring completion edge cases | TC-20, TC-21 |
@@ -28,6 +30,7 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
 | AC-16 PWA and Docker run | TC-31, TC-32 |
 | AC-17 Contas placeholder | TC-33 |
 | FR-2/FR-12 + interface quality (mockups 01/02/04) | TC-34, TC-35, TC-38, TC-39, TC-40, TC-41, TC-42 |
+| Repository setup (review S-2) | TC-46 |
 
 ## Test cases
 
@@ -278,13 +281,13 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
 - **Acceptance criterion:** AC-9
 - **Priority:** high
 - **Type:** functional
-- **Preconditions:** empty database; SEMANAL task due Monday 09:00 in the future (7 Dec 2026).
-- **Test data:** title `Limpar a rede`, rule SEMANAL, next due `2026-12-07T09:00` (America/Sao_Paulo).
+- **Preconditions:** empty database.
+- **Test data:** title `Limpar a rede`, rule SEMANAL, next due = runtime `now + 3 days` (minute-aligned, America/Sao_Paulo) so the date never rots (fix for #8).
 - **Steps:**
-  1. Create the recurring task.
+  1. Create the recurring task with the computed due date.
   2. Open Rotinas › Rotinas and tap `Concluir`.
   3. Read the API.
-- **Expected result:** one CONCLUIDA instance stays in Histórico; one PENDENTE occurrence is created with `nextDueDate = 2026-12-14T12:00:00.000Z`, assignee NINGUEM.
+- **Expected result:** one CONCLUIDA instance stays in Histórico; one PENDENTE occurrence is created with `nextDueDate = previous due + 7 days`, assignee NINGUEM.
 - **Automated by:** `e2e/tasks.spec.ts` › `TC-19 (AC-9): completing a recurring task keeps the history and creates the next occurrence`
 - **Status:** Pass
 
@@ -597,8 +600,59 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
 - **Automated by:** `e2e/ui.spec.ts` › `TC-42 (FR-7): the task list uses valid list markup`
 - **Status:** Pass
 
-## Not covered
+### TC-43: claiming an already completed task is rejected
+- **Acceptance criterion:** AC-7
+- **Priority:** medium
+- **Type:** negative
+- **Preconditions:** one task completed.
+- **Test data:** claim with profile `JESSIKA`.
+- **Steps:**
+  1. Create a task and complete it.
+  2. `POST /api/tasks/<id>/claim` with Jéssika.
+- **Expected result:** the request returns 409 ("Tarefa já concluída.") and the stored task stays `CONCLUIDA`.
+- **Automated by:** `e2e/api-guards.spec.ts` › `TC-43 (AC-7): claiming a completed task is rejected and keeps it completed`
+- **Status:** Pass
 
+### TC-44: a claim racing a completion never resurrects the task
+- **Acceptance criterion:** AC-7
+- **Priority:** high
+- **Type:** boundary
+- **Preconditions:** a recurring task, 10 fresh attempts.
+- **Test data:** claim as Jéssika and complete as Herbert, fired concurrently.
+- **Steps:**
+  1. Reset the data and create the recurring task.
+  2. Fire `claim` and `complete` with `Promise.all`.
+  3. Read the API; repeat 10 times.
+- **Expected result:** every attempt ends with one CONCLUIDA instance and one open occurrence; no run leaves the task back in `EM_ANDAMENTO` without a completion.
+- **Automated by:** `e2e/api-guards.spec.ts` › `TC-44 (AC-7): a claim racing a completion never resurrects the completed task`
+- **Status:** Pass
+
+### TC-45: claiming a nonexistent task returns 404
+- **Acceptance criterion:** AC-7
+- **Priority:** low
+- **Type:** negative
+- **Preconditions:** empty database.
+- **Steps:**
+  1. `POST /api/tasks/does-not-exist/claim` with a valid profile.
+- **Expected result:** 404 and no task is created (regression guard for the conditional-update refactor).
+- **Automated by:** `e2e/api-guards.spec.ts` › `TC-45 (AC-7): claiming a nonexistent task returns 404 and creates nothing`
+- **Status:** Pass
+
+### TC-46: a fresh clone can copy the environment template
+- **Acceptance criterion:** repository setup (review S-2)
+- **Priority:** medium
+- **Type:** functional
+- **Preconditions:** the branch is committed.
+- **Steps:**
+  1. Clone the branch into an empty directory.
+  2. Confirm `.env.example` is present and tracked.
+  3. Run the README step `cp .env.example .env`.
+  4. Check `git status` in the clone.
+- **Expected result:** the template exists with `DATABASE_URL` and `TZ`, the copy succeeds, and the copied `.env` stays ignored.
+- **Automated by:** manual check (clean clone) — evidence in `docs/test-reports/homeops-foundation-tasks.md`
+- **Status:** Pass
+
+## Not covered
 - **Real phone installation ("Install app")**: the manifest and icons are verified; the browser install prompt itself cannot be exercised in headless Chromium.
 - **Push notifications / offline service worker**: explicitly out of scope (PR 2+).
 - **True multi-device latency over Tailscale**: sync is verified with two isolated browser contexts on the same server.

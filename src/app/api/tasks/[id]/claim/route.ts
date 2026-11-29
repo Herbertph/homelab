@@ -22,16 +22,18 @@ export async function POST(request: Request, { params }: RouteContext) {
     return NextResponse.json({ errors: { profile: 'Perfil inválido.' } }, { status: 400 })
   }
 
-  const existing = await prisma.task.findUnique({ where: { id } })
-  if (!existing) return NextResponse.json({ errors: { form: 'Tarefa não encontrada.' } }, { status: 404 })
-  if (existing.status === 'CONCLUIDA') {
-    return NextResponse.json({ errors: { form: 'Tarefa já concluída.' } }, { status: 409 })
-  }
-
-  const task = await prisma.task.update({
-    where: { id },
+  // Claim with one conditional UPDATE: a completion landing between the check
+  // and the write can no longer be overwritten, so a done task never comes back.
+  const claimed = await prisma.task.updateMany({
+    where: { id, status: { in: ['PENDENTE', 'EM_ANDAMENTO'] } },
     data: { status: 'EM_ANDAMENTO', assignedTo: body.profile },
   })
+
+  const task = await prisma.task.findUnique({ where: { id } })
+  if (!task) return NextResponse.json({ errors: { form: 'Tarefa não encontrada.' } }, { status: 404 })
+  if (claimed.count === 0) {
+    return NextResponse.json({ errors: { form: 'Tarefa já concluída.' } }, { status: 409 })
+  }
 
   return NextResponse.json({ task: toApiTask(task) })
 }

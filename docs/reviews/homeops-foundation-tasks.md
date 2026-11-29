@@ -1,37 +1,39 @@
 ﻿# Review: homeops-foundation-tasks
 
 - **Verdict:** APPROVED
-- **Commit reviewed (round 2 / re-review):** `71803a1` (branch `fix/review-should-fixes`, code at `ac692c7`, based on `main` at `26271f0`)
-- **Round 1:** approved `6e18722` on `feature/homeops-foundation-tasks` (merged as PR #7); the four should-fixes became issues #8–#11.
+- **Commit reviewed (round 3 / re-review):** `d55b477` (branch `fix/review-suggestions`, code at `f63d062`, based on `main` at `8a8fc31`)
+- **Round 2:** approved `71803a1` on `fix/review-should-fixes` (merged as PR #12); its should-fixes #8–#10 are closed. **Round 1:** approved `6e18722` on `feature/homeops-foundation-tasks` (merged as PR #7).
 - **Spec:** docs/specs/homeops-foundation-tasks.md
 - **Build and tests (run by the reviewer, sequential clean runs):**
-  - Round 2: `npm test` -> 43/43 · `npm run build` -> pass (10 routes) · `npx playwright test` -> 42/42 (2.7m)
-  - Round 1: `npm test` -> 43/43 · `npm run build` -> pass · `npx playwright test` -> 39/39
-- **QA report:** agrees with my run in both rounds (unit, e2e, build, clean-clone, claim-guard repetitions).
+  - Round 3: `npm test` -> 43/43 · `npm run build` -> pass (10 routes) · `npx playwright test` -> 43/43 (2.7m)
+  - Round 2: 43/43 · pass · 42/42 — Round 1: 43/43 · pass · 39/39
+- **QA report:** agrees with my run in all three rounds.
 
 ## Requirements coverage
-All 17 ACs remain implemented and tested as reviewed in round 1 (table unchanged; see history below). Round 2 adds negative/guard coverage: TC-43 (claim on completed -> 409, stays completed), TC-44 (claim/complete race x10, no resurrection), TC-45 (claim nonexistent -> 404). AC-15/AC-16 container evidence still carries from the QA full run at `cbbc68e`: commits since then touch UI/API, tests and repo setup only.
+All 17 ACs remain implemented and tested as reviewed in round 1. Round 3 strengthens coverage: TC-34 now also checks 412 px, and TC-47 proves pinch-zoom works (synthesized CDP pinch raises `visualViewport.scale` 1 -> 2.4) while the shell stays reachable. AC-15/AC-16 container evidence still carries from the QA full run at `cbbc68e` (commits since touch UI metadata, dead code and tests only).
 
-## Re-review round 2 — should-fix verification
+## Re-review round 3 — suggestion verification
 | Issue | Fix commit | Root cause addressed? | Test |
 | --- | --- | --- | --- |
-| #8 TC-19 time bomb (was S-1) | `ac692c7` | Yes — due date derived from `now + 3d` (minute-aligned, Sao Paulo via `toDateTimeLocalValue`), assertion `previous due + 7d`; no clock dependence left | TC-19 |
-| #9 `.env.example` untracked (was S-2) | `b72bd6f` | Yes — `!.env.example` negation after `.env.*`, template committed with `DATABASE_URL` + `TZ`; clean clone copies it and `.env` stays ignored | TC-46 + QA clean-clone check |
-| #10 claim check-then-update race (was S-3) | `2c5e095` | Yes — conditional `updateMany` claim (same primitive as complete); 404 for nonexistent (checked before the 409), 409 + state unchanged for completed | TC-43, TC-44, TC-45 |
-| #11 hardening backlog (was S-4) | — | Intentionally open as backlog (minor, enhancement); does not block | — |
+| #13 dead export `activeProfileLabel` (was R-1) | `528982f` | Yes — export and the orphaned `PROFILE_LABELS` import removed; zero references left in `src/` (reviewer grep + passing typecheck) | TC-48, build |
+| #14 pinch-zoom blocked by `maximumScale: 1` (was R-2) | `f63d062` | Yes — property removed from the viewport export; rendered meta has no `maximum-scale`/`user-scalable=no` | TC-47 (synthesized pinch) |
+| R-3 spec amendments (completedBy in data model; Hoje includes undated tasks) | — | Not filed as an issue; left to the analyst for the next spec revision | — |
 
-New code in this round introduces no new modules, no behavior change beyond the claim guard, and no client-visible contract change (the sheet surfaces `errors.form` as before).
+Non-blocking trade-off accepted and documented by QA: without `maximum-scale`, iOS Safari auto-zooms 14 px inputs on focus until blurred; fixing it later means 16 px form controls in `task-sheet.tsx`. Reviewer concurs — blocking pinch-zoom for everyone is worse.
+
+New code in this round: none beyond the two removals and the added e2e coverage. No behavior, contract or dependency changes.
 
 ## Blockers
 None.
 
 ## Should fix
-None open that block. Backlog accepted: #6 (failure-path atomicity of completion, minor) and #11 (hardening: security headers, rate limiting, reviewed Next/Prisma upgrade for the 5 high + 1 moderate build-tooling audit findings, unpaginated `GET /api/tasks`).
+None open that block. Backlog accepted (minor, not blocking): #6 (failure-path atomicity of completion) and #11 (hardening: security headers, rate limiting, reviewed Next/Prisma upgrade for build-tooling audit findings, unpaginated `GET /api/tasks`).
 
-## Suggestions (for the product owner to schedule)
-- R-1: `activeProfileLabel()` in `src/components/profile.tsx:45` is exported and unused (dead code).
-- R-2: `viewport.maximumScale: 1` in `src/app/layout.tsx:28` blocks pinch-zoom on some mobile browsers; consider removing for accessibility.
+## Suggestions
 - R-3: Spec amendments for the next revision: the data model omits `completedBy` (required by FR-5, in the schema, documented in `CLAUDE.md`); FR-7's "Hoje" also includes undated open tasks (documented in `CLAUDE.md`).
+
+## Round 2 record (review of `71803a1` on `fix/review-should-fixes`)
+- Verdict: APPROVED. #8 fixed in `ac692c7` (TC-19 dates derived from now), #9 in `b72bd6f` (`!.env.example` tracked), #10 in `2c5e095` (conditional `updateMany` claim, 404/409 semantics preserved); #11 left as backlog (#11). Coverage: TC-43 (claim completed -> 409), TC-44 (claim/complete race x10), TC-45 (claim nonexistent -> 404), TC-46 (env template).
 
 ## Round 1 record (review of `6e18722` on `feature/homeops-foundation-tasks`)
 - Verdict: APPROVED, no blockers. Issues #1–#5 verified fixed (`cfade73`, `cd3619b`, `6bdaa22`, `ae7a96b`, `eb2b430`); #6 opened by QA as the accepted trade-off of the #5 fix.
@@ -59,5 +61,5 @@ None open that block. Backlog accepted: #6 (failure-path atomicity of completion
 
 ## Not reviewed
 - Docker container run (AC-15, container half of AC-16): evidence carries from QA's full run at `cbbc68e` (no infra changes since, verified via `git log --stat`).
-- Real-device PWA install prompt: not automatable.
+- Real-device iOS Safari behavior (auto-zoom on focus, install prompt): not automatable here.
 - CI pipeline run of this branch: `ci.yml` read; gates executed locally instead.

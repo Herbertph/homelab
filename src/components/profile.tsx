@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { isProfile, PROFILE_LABELS, type Profile } from '@/lib/types'
+import { isProfile, type Profile } from '@/lib/types'
 
 export const PROFILE_STORAGE_KEY = 'homeops.profile'
 
@@ -39,9 +39,4 @@ export function useProfile(): ProfileContextValue {
   const context = useContext(ProfileContext)
   if (!context) throw new Error('useProfile must be used inside ProfileProvider')
   return context
-}
-
-/** Label of the active profile, used by history and toasts. */
-export function activeProfileLabel(profile: Profile | null): string {
-  return profile ? PROFILE_LABELS[profile] : ''
 }

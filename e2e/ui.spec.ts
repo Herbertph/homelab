@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { createTask, createTaskViaApi, pickProfile, resetTasks } from './helpers'
 
-test('TC-34 (FR-3/FR-7, mockups 01/04): no horizontal overflow at 360, 800 and 1400 px', async ({
+test('TC-34 (FR-3/FR-7, mockups 01/04): no horizontal overflow at 360, 412, 800 and 1400 px', async ({
   page,
   request,
 }, testInfo) => {
@@ -23,6 +23,7 @@ test('TC-34 (FR-3/FR-7, mockups 01/04): no horizontal overflow at 360, 800 and 1
 
   for (const [width, height] of [
     [360, 800],
+    [412, 915],
     [800, 1024],
     [1400, 900],
   ] as const) {

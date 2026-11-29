@@ -471,15 +471,15 @@ Environment under test: local Node 22 + Next.js dev server on port `3123` (`scri
 - **Status:** Pass
 
 ### TC-33: Contas shows a friendly pt-BR placeholder
-- **Acceptance criterion:** AC-17
+- **Acceptance criterion:** AC-17 (superseded by the bills module, AC-1 of `homeops-bills-module`)
 - **Priority:** medium
 - **Type:** functional
 - **Preconditions:** any profile active.
 - **Test data:** none.
 - **Steps:**
   1. Open the Contas tab.
-- **Expected result:** heading "Contas do mês" and the text "chega na próxima atualização" are visible in the dark card.
-- **Automated by:** `e2e/tasks.spec.ts` › `TC-33 (AC-17): Contas shows a friendly placeholder`
+- **Expected result:** since the bills module merged, the tab renders the bills UI (heading "Contas do Mês", month switcher, summary cards) and the old placeholder text is gone.
+- **Automated by:** `e2e/tasks.spec.ts` › `TC-33 (AC-17 superseded by AC-1): Contas shows the bills module, not the placeholder`
 - **Status:** Pass
 
 ### TC-34: the shell holds up at phone, tablet and desktop widths

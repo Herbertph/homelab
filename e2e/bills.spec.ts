@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addMonthsToRef, currentMonthRef, formatMonthRef, previousMonthRef } from '../src/lib/duedate'
+import { addMonthsToRef, currentMonthRef, daysInMonth, formatMonthRef, previousMonthRef } from '../src/lib/duedate'
 import {
   createBillViaApi,
   listBills,
@@ -18,7 +18,7 @@ test.beforeEach(async ({ page, request }) => {
   await pickProfile(page, 'Herbert')
 })
 
-test('TC-43 (AC-1): opens on the current month and navigates between months', async ({
+test('TC-49 (AC-1): opens on the current month and navigates between months', async ({
   page,
   request,
 }) => {
@@ -39,7 +39,7 @@ test('TC-43 (AC-1): opens on the current month and navigates between months', as
   await expect(page.locator('article').filter({ hasText: 'Internet Fibra' })).toBeVisible()
 })
 
-test('TC-44 (AC-2): summary cards and progress bar follow the month', async ({ page, request }) => {
+test('TC-50 (AC-2): summary cards and progress bar follow the month', async ({ page, request }) => {
   const paid = await createBillViaApi(request, { title: 'Aluguel', amount: 850, monthRef: MONTH })
   await createBillViaApi(request, { title: 'Internet Fibra', amount: 390, monthRef: MONTH })
   await payBillViaApi(request, paid.bill.id)
@@ -53,7 +53,7 @@ test('TC-44 (AC-2): summary cards and progress bar follow the month', async ({ p
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '68.5')
 })
 
-test('TC-45 (AC-3): one tap pays the bill and offers Undo', async ({ page, request }) => {
+test('TC-51 (AC-3): one tap pays the bill and offers Undo', async ({ page, request }) => {
   await createBillViaApi(request, { title: 'Água Cagece', amount: 89.5, monthRef: MONTH })
 
   await page.reload()
@@ -71,7 +71,7 @@ test('TC-45 (AC-3): one tap pays the bill and offers Undo', async ({ page, reque
   expect(stored?.paidAt).not.toBeNull()
 })
 
-test('TC-46 (AC-4): Undo reverts the payment and cards; without undo the state persists', async ({
+test('TC-52 (AC-4): Undo reverts the payment and cards; without undo the state persists', async ({
   page,
   request,
 }) => {
@@ -99,7 +99,7 @@ test('TC-46 (AC-4): Undo reverts the payment and cards; without undo the state p
   )
 })
 
-test('TC-47 (AC-5): paying twice keeps the original payment untouched', async ({ request }) => {
+test('TC-53 (AC-5): paying twice keeps the original payment untouched', async ({ request }) => {
   const { bill } = await createBillViaApi(request, { title: 'Internet Fibra', monthRef: MONTH })
 
   const first = await payBillViaApi(request, bill.id, 'HERBERT')
@@ -111,7 +111,7 @@ test('TC-47 (AC-5): paying twice keeps the original payment untouched', async ({
   expect(second.bill.paidAt).toBe(first.bill.paidAt)
 })
 
-test('TC-48 (AC-6): the sheet blocks invalid bills and stores 245,90 as 245.9', async ({
+test('TC-54 (AC-6): the sheet blocks invalid bills and stores 245,90 as 245.9', async ({
   page,
   request,
 }) => {
@@ -129,6 +129,33 @@ test('TC-48 (AC-6): the sheet blocks invalid bills and stores 245,90 as 245.9', 
   await sheet.getByLabel('Valor').fill('abc')
   await sheet.getByRole('button', { name: 'Salvar' }).click()
   await expect(sheet.getByText('Informe um valor válido.')).toBeVisible()
+
+  // The API enforces the same bounds even if the sheet is bypassed.
+  const negative = await request.post('/api/bills', {
+    data: {
+      title: 'Conta negativa',
+      amount: -5,
+      category: 'OUTROS',
+      monthRef: MONTH,
+      dueDay: 10,
+      isFixed: false,
+      notes: null,
+    },
+  })
+  expect(negative.status()).toBe(400)
+
+  const tooBig = await request.post('/api/bills', {
+    data: {
+      title: 'Conta gigante',
+      amount: 1000000,
+      category: 'OUTROS',
+      monthRef: MONTH,
+      dueDay: 10,
+      isFixed: false,
+      notes: null,
+    },
+  })
+  expect(tooBig.status()).toBe(400)
 
   await sheet.getByLabel('Valor').fill('245,90')
   await sheet.getByLabel('Dia de vencimento').fill('32')
@@ -151,7 +178,7 @@ test('TC-48 (AC-6): the sheet blocks invalid bills and stores 245,90 as 245.9', 
   expect(stored?.amount).toBe(245.9)
 })
 
-test('TC-49 (AC-7): edits a bill and deletes it only after confirmation', async ({ page }) => {
+test('TC-55 (AC-7): edits a bill and deletes it only after confirmation', async ({ page }) => {
   await page.getByRole('button', { name: 'Nova conta' }).click()
   const sheet = page.getByRole('dialog', { name: 'Nova conta' })
   await sheet.getByLabel('Título').fill('Internet Fibra')
@@ -180,7 +207,7 @@ test('TC-49 (AC-7): edits a bill and deletes it only after confirmation', async 
   await expect(page.getByText('R$ 0,00').first()).toBeVisible()
 })
 
-test('TC-50 (AC-8): due-today and overdue alerts, never on paid bills', async ({ page, request }) => {
+test('TC-56 (AC-8): due-today and overdue alerts, never on paid bills', async ({ page, request }) => {
   const today = Number(todayInSaoPaulo().slice(8, 10))
 
   await createBillViaApi(request, { title: 'Água Cagece', monthRef: MONTH, dueDay: today })
@@ -198,7 +225,7 @@ test('TC-50 (AC-8): due-today and overdue alerts, never on paid bills', async ({
   await expect(paidRow).toContainText('PAGO por Herbert')
 })
 
-test('TC-51 (AC-9): copies the previous month fixed bills as pending', async ({ page, request }) => {
+test('TC-57 (AC-9): copies the previous month fixed bills as pending', async ({ page, request }) => {
   const paid = await createBillViaApi(request, {
     title: 'Energia Enel',
     amount: 245.9,
@@ -242,7 +269,7 @@ test('TC-51 (AC-9): copies the previous month fixed bills as pending', async ({ 
   expect(original?.status).toBe('PENDENTE')
 })
 
-test('TC-52 (AC-10): the copy button is hidden when bills exist and reports an empty previous month', async ({
+test('TC-58 (AC-10): the copy button is hidden when bills exist and reports an empty previous month', async ({
   page,
   request,
 }) => {
@@ -259,7 +286,7 @@ test('TC-52 (AC-10): the copy button is hidden when bills exist and reports an e
   expect(await listBills(request)).toHaveLength(0)
 })
 
-test('TC-53 (AC-11): the Contas tab shows a green dot while a bill is due today or late', async ({
+test('TC-59 (AC-11): the Contas tab shows a green dot while a bill is due today or late', async ({
   page,
   request,
 }) => {
@@ -278,7 +305,7 @@ test('TC-53 (AC-11): the Contas tab shows a green dot while a bill is due today 
   await expect(page.getByTestId('bills-due-dot')).toHaveCount(0)
 })
 
-test('TC-54 (AC-12): a payment on one phone reaches the other after refocus', async ({
+test('TC-60 (AC-12): a payment on one phone reaches the other after refocus', async ({
   browser,
   request,
 }) => {
@@ -305,10 +332,174 @@ test('TC-54 (AC-12): a payment on one phone reaches the other after refocus', as
   await contextB.close()
 })
 
-test('TC-55 (AC-1): month arrows work into the future', async ({ page }) => {
+test('TC-61 (AC-1): month arrows work into the future', async ({ page }) => {
   const next = addMonthsToRef(MONTH, 1)
 
   await page.getByRole('button', { name: 'Próximo mês', exact: true }).click()
   await expect(page.getByText(formatMonthRef(next))).toBeVisible()
   await expect(page.getByText(/Nenhuma conta neste mês/)).toBeVisible()
+})
+
+test('TC-62 (AC-8): a due day past the month length clamps to the last day', async ({
+  page,
+  request,
+}) => {
+  const days = daysInMonth(MONTH)
+  const today = Number(todayInSaoPaulo().slice(8, 10))
+
+  await createBillViaApi(request, { title: 'Fechamento do cartão', monthRef: MONTH, dueDay: days })
+  await createBillViaApi(request, { title: 'Condomínio', monthRef: MONTH, dueDay: 31 })
+
+  await page.reload()
+  const lastDayRow = page.locator('article').filter({ hasText: 'Fechamento do cartão' })
+  const clampedRow = page.locator('article').filter({ hasText: 'Condomínio' })
+
+  if (today < days) {
+    await expect(lastDayRow).not.toContainText('vence hoje')
+    await expect(lastDayRow).not.toContainText('atrasada')
+    await expect(clampedRow).not.toContainText('vence hoje')
+    await expect(clampedRow).not.toContainText('atrasada')
+  } else {
+    // Today is the last day of the month: the clamped due date is today.
+    await expect(lastDayRow).toContainText('vence hoje')
+    await expect(clampedRow).toContainText('vence hoje')
+  }
+})
+
+test('TC-63 (AC-12): an untouched device sees a payment through polling', async ({
+  browser,
+  request,
+}) => {
+  await createBillViaApi(request, { title: 'Água Cagece', amount: 89.5, monthRef: MONTH })
+
+  const contextA = await browser.newContext()
+  const contextB = await browser.newContext()
+  const pageA = await contextA.newPage()
+  const pageB = await contextB.newPage()
+
+  await pageA.goto('/contas')
+  await pickProfile(pageA, 'Herbert')
+  await pageB.goto('/contas')
+  await pickProfile(pageB, 'Jéssika')
+
+  await pageB.getByRole('button', { name: 'Marcar como Pago' }).click()
+  await expect(pageB.getByText('100% pago')).toBeVisible()
+
+  // Device A is not focused, clicked or reloaded: only the 5 s interval can bring the payment.
+  await expect(pageA.getByText('PAGO por Jéssika')).toBeVisible({ timeout: 6000 })
+
+  await contextA.close()
+  await contextB.close()
+})
+
+test('TC-64 (FR-6): concurrent copy requests do not duplicate the month', async ({ request }) => {
+  await createBillViaApi(request, { title: 'Energia Enel', monthRef: PREVIOUS, isFixed: true })
+  await createBillViaApi(request, { title: 'Internet Fibra', monthRef: PREVIOUS, isFixed: true })
+
+  const [first, second] = await Promise.all([
+    request.post('/api/bills/copy-fixed', { data: { monthRef: MONTH } }),
+    request.post('/api/bills/copy-fixed', { data: { monthRef: MONTH } }),
+  ])
+
+  const copies = (await listBills(request)).filter((bill) => bill.monthRef === MONTH)
+  expect(copies, 'the month must receive exactly one copy of each fixed bill').toHaveLength(2)
+  expect([first.status(), second.status()].sort()).toEqual([201, 409])
+})
+
+test('TC-65 (AC-1): the FAB creates the bill in the viewed month', async ({ page, request }) => {
+  await page.getByRole('button', { name: 'Mês anterior', exact: true }).click()
+  await expect(page.getByText(formatMonthRef(PREVIOUS))).toBeVisible()
+
+  await page.getByRole('button', { name: 'Nova conta' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Nova conta' })
+  await sheet.getByLabel('Título').fill('Conta de outubro')
+  await sheet.getByLabel('Valor').fill('90,00')
+  await sheet.getByLabel('Dia de vencimento').fill('5')
+  await sheet.getByRole('button', { name: 'Salvar' }).click()
+  await expect(sheet).toHaveCount(0)
+
+  await expect(page.locator('article').filter({ hasText: 'Conta de outubro' })).toBeVisible()
+  const stored = (await listBills(request)).find((bill) => bill.title === 'Conta de outubro')
+  expect(stored?.monthRef).toBe(PREVIOUS)
+
+  await page.getByRole('button', { name: 'Próximo mês', exact: true }).click()
+  await expect(page.getByText(formatMonthRef(MONTH))).toBeVisible()
+  await expect(page.locator('article').filter({ hasText: 'Conta de outubro' })).toHaveCount(0)
+})
+
+test('TC-66 (FR-1/FR-2, mockup 03): the Contas layout holds at 360, 412, 800 and 1400 px', async ({
+  page,
+  request,
+}, testInfo) => {
+  const rent = await createBillViaApi(request, {
+    title: 'Aluguel',
+    amount: 850,
+    monthRef: MONTH,
+    dueDay: 10,
+  })
+  await createBillViaApi(request, {
+    title: 'Internet Fibra',
+    amount: 390,
+    monthRef: MONTH,
+    dueDay: 15,
+  })
+  await payBillViaApi(request, rent.bill.id)
+
+  await page.reload()
+  await expect(page.getByRole('group', { name: 'Resumo do mês' })).toBeVisible()
+
+  for (const [width, height] of [
+    [360, 800],
+    [412, 915],
+    [800, 1024],
+    [1400, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(200)
+
+    const metrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }))
+    expect(metrics.scrollWidth, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(
+      metrics.innerWidth + 1,
+    )
+
+    const summaryBox = await page.getByRole('group', { name: 'Resumo do mês' }).boundingBox()
+    expect(summaryBox!.x).toBeGreaterThanOrEqual(0)
+    expect(summaryBox!.x + summaryBox!.width).toBeLessThanOrEqual(width + 1)
+    await expect(page.getByText('R$ 1.240,00')).toBeVisible()
+    await expect(page.getByText('68,5% pago')).toBeVisible()
+
+    const navBox = await page
+      .getByRole('navigation', { name: 'Navegação principal' })
+      .boundingBox()
+    expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(height + 1)
+
+    const fab = page.getByRole('button', { name: 'Nova conta' })
+    await expect(fab).toBeVisible()
+    const fabBox = await fab.boundingBox()
+    expect(fabBox!.x + fabBox!.width).toBeLessThanOrEqual(width + 1)
+    expect(fabBox!.y + fabBox!.height).toBeLessThanOrEqual(navBox!.y + 1)
+
+    if (width >= 800) {
+      const mainBox = await page.locator('main').boundingBox()
+      expect(mainBox!.width, `desktop column too wide at ${width}px`).toBeLessThanOrEqual(449)
+    }
+
+    await page.screenshot({ path: testInfo.outputPath(`contas-${width}.png`), fullPage: true })
+
+    await fab.click()
+    const sheet = page.getByRole('dialog', { name: 'Nova conta' })
+    await expect(sheet).toBeVisible()
+    await page.waitForTimeout(700)
+    const sheetBox = await sheet.boundingBox()
+    expect(sheetBox!.y).toBeGreaterThanOrEqual(0)
+    expect(sheetBox!.height).toBeLessThanOrEqual(height + 1)
+    expect(sheetBox!.width).toBeLessThanOrEqual(width + 1)
+    await page.screenshot({ path: testInfo.outputPath(`contas-sheet-${width}.png`) })
+
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+  }
 })

@@ -34,7 +34,7 @@ test.beforeEach(async ({ request }) => {
   await resetTasks(request)
 })
 
-test('TC-56 (AC-1): Balança is the 5th tab, between Contas and Histórico', async ({ page }) => {
+test('TC-69 (AC-1): Balança is the 5th tab, between Contas and Histórico', async ({ page }) => {
   // Warm the dev-server route so the client navigation below is not racing an on-demand compile.
   await page.request.get('/balanca')
   await page.goto('/inicio')
@@ -54,7 +54,7 @@ test('TC-56 (AC-1): Balança is the 5th tab, between Contas and Histórico', asy
   await expect(page.getByRole('link', { name: 'Balança' })).toHaveAttribute('aria-current', 'page')
 })
 
-test('TC-57 (AC-2): 12 x 8 shows 60,0% x 40,0% and tips towards Herbert', async ({
+test('TC-70 (AC-2): 12 x 8 shows 60,0% x 40,0% and tips towards Herbert', async ({
   page,
   request,
 }) => {
@@ -74,7 +74,7 @@ test('TC-57 (AC-2): 12 x 8 shows 60,0% x 40,0% and tips towards Herbert', async 
   expect(angle).toBeLessThan(-2)
 })
 
-test('TC-58 (AC-3): an even 55/45 split is balanced and stays level', async ({ page, request }) => {
+test('TC-71 (AC-3): an even 55/45 split is balanced and stays level', async ({ page, request }) => {
   await seedAssigned(request, 'HERBERT', 11, 'Herbert')
   await seedAssigned(request, 'JESSIKA', 9, 'Jéssika')
   await openBalance(page)
@@ -85,7 +85,7 @@ test('TC-58 (AC-3): an even 55/45 split is balanced and stays level', async ({ p
   expect(Math.abs(await beamAngle(page))).toBeLessThan(1)
 })
 
-test('TC-59 (AC-4): above 25 pp the verdict asks for help with a stronger tilt', async ({
+test('TC-72 (AC-4): above 25 pp the verdict asks for help with a stronger tilt', async ({
   page,
   request,
 }) => {
@@ -107,7 +107,7 @@ test('TC-59 (AC-4): above 25 pp the verdict asks for help with a stronger tilt',
   expect(strongTilt).toBeGreaterThan(subtleTilt)
 })
 
-test('TC-60 (AC-6): without counted tasks it shows the friendly empty state', async ({ page }) => {
+test('TC-73 (AC-6): without counted tasks it shows the friendly empty state', async ({ page }) => {
   await openBalance(page)
 
   await expect(
@@ -117,7 +117,7 @@ test('TC-60 (AC-6): without counted tasks it shows the friendly empty state', as
   expect(Math.abs(await beamAngle(page))).toBeLessThan(1)
 })
 
-test('TC-61 (AC-7): a single-sided month is 100,0% x 0,0%', async ({ page, request }) => {
+test('TC-74 (AC-7): a single-sided month is 100,0% x 0,0%', async ({ page, request }) => {
   await seedAssigned(request, 'HERBERT', 5, 'Herbert')
   await openBalance(page)
 
@@ -128,7 +128,7 @@ test('TC-61 (AC-7): a single-sided month is 100,0% x 0,0%', async ({ page, reque
   await expect(page.getByRole('status')).toContainText('Jéssika precisa de uma ajuda')
 })
 
-test('TC-62 (AC-8): a claim on the other phone reaches the balance screen', async ({
+test('TC-75 (AC-8): a claim on the other phone reaches the balance screen', async ({
   browser,
   request,
 }) => {
@@ -159,7 +159,7 @@ test('TC-62 (AC-8): a claim on the other phone reaches the balance screen', asyn
   await contextB.close()
 })
 
-test('TC-63 (AC-9): the 5-tab bar keeps its labels and fits 360/412 px', async ({ page }) => {
+test('TC-76 (AC-9): the 5-tab bar keeps its labels and fits 360/412 px', async ({ page }) => {
   await page.goto('/balanca')
   await pickProfile(page, 'Herbert')
 
@@ -196,4 +196,35 @@ test('TC-63 (AC-9): the 5-tab bar keeps its labels and fits 360/412 px', async (
     expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(width + 1)
     expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(height + 1)
   }
+})
+
+test('TC-77 (AC-8): an untouched balance screen updates through polling', async ({
+  browser,
+  request,
+}) => {
+  await createTaskViaApi(request, { title: 'Limpar a rede' })
+
+  const contextA = await browser.newContext()
+  const contextB = await browser.newContext()
+  const pageA = await contextA.newPage()
+  const pageB = await contextB.newPage()
+
+  await openBalance(pageA)
+  await expect(
+    pageA.getByText("Marquem 'Peguei' nas tarefas para eu medir a balança ⚖️"),
+  ).toBeVisible()
+
+  await pageB.goto('/inicio')
+  await pickProfile(pageB, 'Jéssika')
+  await pageB.getByRole('button', { name: 'Peguei' }).click()
+  await expect(
+    pageB.locator('article').filter({ hasText: 'Limpar a rede' }),
+  ).toContainText('EM ANDAMENTO', { timeout: 15000 })
+
+  // Device A is not focused, clicked or reloaded: only the 5 s interval can bring the claim.
+  await expect(pageA.getByTestId('balance-jessika-pct')).toHaveText('100,0%', { timeout: 6000 })
+  await expect(pageA.getByRole('status')).toContainText('Herbert precisa de uma ajuda')
+
+  await contextA.close()
+  await contextB.close()
 })

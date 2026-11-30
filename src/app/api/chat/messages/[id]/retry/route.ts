@@ -8,6 +8,7 @@ import {
   errorStatus,
 } from '@/lib/assistant-config'
 import { validateChatInput } from '@/lib/chat'
+import { beginChatReply, endChatReply } from '@/lib/chat-inflight'
 import { chatRateLimiter } from '@/lib/chat-rate-limit'
 import { prisma } from '@/lib/prisma'
 import { CHAT_RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
@@ -53,34 +54,47 @@ export async function POST(request: Request, { params }: RouteContext) {
     return NextResponse.json({ errors: validation.errors }, { status: 400 })
   }
 
-  const decision = chatRateLimiter.consume()
-  if (!decision.allowed) {
-    return NextResponse.json({ errors: { form: CHAT_RATE_LIMIT_MESSAGE } }, { status: 429 })
-  }
-
-  const config = assistantConfig()
-  if (!config) {
-    return NextResponse.json({
-      reply: null,
-      assistantError: { code: 'missing_key', message: MISSING_KEY_MESSAGE },
-    })
+  // Concurrent retries for the same message must not each call Anthropic and
+  // append a reply (#20). The loser gets a friendly 409 without spending budget.
+  if (!beginChatReply(id)) {
+    return NextResponse.json(
+      { errors: { form: 'Já estamos gerando uma resposta para esta mensagem. Tente novamente em instantes.' } },
+      { status: 409 },
+    )
   }
 
   try {
-    const history = (await prisma.chatMessage.findMany({ orderBy: { createdAt: 'asc' } })).map(
-      toApiChatMessage,
-    )
-    const targetIndex = history.findIndex((message) => message.id === target.id)
-    const context = targetIndex >= 0 ? history.slice(0, targetIndex + 1) : history
-    const text = await generateAssistantReply(config, context)
-    const reply = await prisma.chatMessage.create({ data: { author: 'ASSISTANT', content: text } })
+    const decision = chatRateLimiter.consume()
+    if (!decision.allowed) {
+      return NextResponse.json({ errors: { form: CHAT_RATE_LIMIT_MESSAGE } }, { status: 429 })
+    }
 
-    return NextResponse.json({ reply: toApiChatMessage(reply), assistantError: null })
-  } catch (error) {
-    const status = errorStatus(error)
-    return NextResponse.json({
-      reply: null,
-      assistantError: { code: assistantErrorCode(status), message: assistantErrorMessage(status) },
-    })
+    const config = assistantConfig()
+    if (!config) {
+      return NextResponse.json({
+        reply: null,
+        assistantError: { code: 'missing_key', message: MISSING_KEY_MESSAGE },
+      })
+    }
+
+    try {
+      const history = (await prisma.chatMessage.findMany({ orderBy: { createdAt: 'asc' } })).map(
+        toApiChatMessage,
+      )
+      const targetIndex = history.findIndex((message) => message.id === target.id)
+      const context = targetIndex >= 0 ? history.slice(0, targetIndex + 1) : history
+      const text = await generateAssistantReply(config, context)
+      const reply = await prisma.chatMessage.create({ data: { author: 'ASSISTANT', content: text } })
+
+      return NextResponse.json({ reply: toApiChatMessage(reply), assistantError: null })
+    } catch (error) {
+      const status = errorStatus(error)
+      return NextResponse.json({
+        reply: null,
+        assistantError: { code: assistantErrorCode(status), message: assistantErrorMessage(status) },
+      })
+    }
+  } finally {
+    endChatReply(id)
   }
 }

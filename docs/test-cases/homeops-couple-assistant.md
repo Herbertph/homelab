@@ -5,6 +5,8 @@ Branch: `feature/couple-assistant-chat`
 Environment under test: local Node 22 + two Next.js dev servers (keyed `:3123`, no-key `:3124`), a fake Anthropic Messages server on `:3900`, SQLite `data/e2e.db` / `data/e2e-no-key.db`, and the Docker image on host port `3001` for the persistence check.
 TC numbering continues the global sequence: tasks TC-1..TC-48, bills TC-49..TC-68, balance TC-69..TC-78, chat TC-79 onward.
 
+**Retest 2026-11-30 (`f9cc63d`):** issues #19 and #20 verified — the default model is now `claude-sonnet-5-5` (active per Anthropic) and concurrent retries are guarded with a 409 (TC-90 passes). Unit 140/140 and the full e2e suite 82/82. The real-key smoke test remains an ops step after Herbert configures `ANTHROPIC_API_KEY`.
+
 ## Traceability summary
 
 | Acceptance criterion | Test cases |
@@ -171,9 +173,9 @@ TC numbering continues the global sequence: tasks TC-1..TC-48, bills TC-49..TC-6
   1. Switch the fake back to `ok`.
   2. Fire two `POST /api/chat/messages/<id>/retry` requests concurrently.
   3. Read the API.
-- **Expected result:** exactly one assistant reply; the second retry is a no-op/409.
+- **Expected result:** exactly one assistant reply; the second retry receives a friendly 409 and creates nothing.
 - **Automated by:** `e2e/chat.spec.ts` › `TC-90 (AC-7): concurrent retries create a single assistant reply`
-- **Status:** Fail (#20) — two assistant replies are created.
+- **Status:** Pass
 
 ### TC-91: messages and replies survive a container restart
 - **Acceptance criterion:** AC-12

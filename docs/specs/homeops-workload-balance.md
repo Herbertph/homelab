@@ -35,7 +35,7 @@ HomeOps tracks who claims and completes household tasks (`assignedTo`, `complete
 
 - **FR-1 Balance tab.** The bottom navigation gains a 5th tab "Balança" (order: Início, Rotinas, Contas, Balança, Histórico) with the same styling and accessibility (roles/labels) as the existing tabs; no numeric badge on it.
 - **FR-2 Balance screen.** Title "Alguém está sobrecarregado?"; the two sides show the person's name, share percentage and task count; an animated balance graphic tilts toward the heavier side (subtle, dark-theme consistent); the verdict banner sits above the graphic per the thresholds above; a footer note states "Considerando os últimos 30 dias".
-- **FR-3 Computation.** All metric logic is pure and lives in `src/lib/balance.ts` (no Prisma/React imports); `GET /api/balance` applies the window filter server-side and returns the computed summary; the client `useBalance` hook mirrors `useTasks`/`useBills` (5 s polling + refetch on focus/`visibilitychange` + refetch after task mutations it observes).
+- **FR-3 Computation.** All metric logic is pure and lives in `src/lib/balance.ts` (no Prisma/React imports); `GET /api/balance` applies the window filter server-side and returns the computed summary; the client `useBalance` hook mirrors `useTasks`/`useBills` (5 s polling + refetch on focus/`visibilitychange`) — *(amended after review: no direct cross-hook mutation observation; the 5 s polling already guarantees AC-8's ≤ 5 s convergence).*
 - **FR-4 UI language.** pt-BR everywhere user-facing.
 
 ## Acceptance criteria

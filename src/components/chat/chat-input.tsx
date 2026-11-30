@@ -1,7 +1,7 @@
 'use client'
 
 import { Send } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { cn } from '@/lib/cn'
 import { CHAT_MAX_USER_LENGTH, validateChatInput } from '@/lib/chat'
 
@@ -14,6 +14,8 @@ interface ChatInputProps {
 
 export function ChatInput({ value, onChange, onSend, sending }: ChatInputProps) {
   const [error, setError] = useState<string | null>(null)
+  const valueRef = useRef(value)
+  valueRef.current = value
   const length = value.length
   const tooLong = length > CHAT_MAX_USER_LENGTH
 
@@ -30,7 +32,8 @@ export function ChatInput({ value, onChange, onSend, sending }: ChatInputProps) 
       setError(result.error ?? 'Não foi possível enviar a mensagem.')
       return
     }
-    onChange('')
+    // Keep whatever the user typed while the reply was being generated.
+    if (valueRef.current === value) onChange('')
   }
 
   return (
@@ -51,7 +54,10 @@ export function ChatInput({ value, onChange, onSend, sending }: ChatInputProps) 
           name="content"
           rows={1}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            if (error) setError(null)
+            onChange(event.target.value)
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault()
@@ -85,7 +91,7 @@ export function ChatInput({ value, onChange, onSend, sending }: ChatInputProps) 
           aria-hidden={length === 0}
           className={cn(
             'text-[11px] tabular-nums',
-            tooLong ? 'font-bold text-red-400' : length > 1800 ? 'text-amber-300' : 'text-zinc-500',
+            tooLong ? 'font-bold text-red-400' : length > 1800 ? 'text-amber-300' : 'text-zinc-400',
           )}
         >
           {length}/{CHAT_MAX_USER_LENGTH}

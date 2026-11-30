@@ -5,6 +5,7 @@ import {
   Clock,
   CreditCard,
   Home,
+  MessageCircleHeart,
   Scale,
   type LucideIcon,
 } from 'lucide-react'
@@ -29,6 +30,7 @@ const ITEMS: NavItem[] = [
   { href: '/contas', label: 'Contas', icon: CreditCard },
   { href: '/balanca', label: 'Balança', icon: Scale },
   { href: '/historico', label: 'Histórico', icon: Clock },
+  { href: '/casal', label: 'Casal', icon: MessageCircleHeart },
 ]
 
 export function BottomNav() {

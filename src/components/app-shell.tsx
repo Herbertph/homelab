@@ -20,6 +20,10 @@ function NewItemButton() {
   const taskSheet = useTaskSheet()
   const billSheet = useBillSheet()
   const onBills = pathname === '/contas'
+  const onChat = pathname === '/casal'
+
+  // The chat owns the bottom area with its input bar; the FAB would cover it.
+  if (onChat) return null
 
   return (
     <button

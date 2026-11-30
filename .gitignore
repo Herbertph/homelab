@@ -2,6 +2,7 @@
 node_modules/
 dist/
 .next/
+.next-no-key/
 out/
 next-env.d.ts
 *.tsbuildinfo

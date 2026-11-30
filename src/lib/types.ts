@@ -151,3 +151,24 @@ export function isBillCategory(value: unknown): value is BillCategory {
 export function isBillStatus(value: unknown): value is BillStatus {
   return typeof value === 'string' && (BILL_STATUSES as readonly string[]).includes(value)
 }
+
+export const CHAT_AUTHORS = ['HERBERT', 'JESSIKA', 'ASSISTANT'] as const
+export type ChatAuthor = (typeof CHAT_AUTHORS)[number]
+
+/** Chat message as served by the API: dates are ISO strings. */
+export interface ChatMessage {
+  id: string
+  author: ChatAuthor
+  content: string
+  createdAt: string
+}
+
+export const CHAT_AUTHOR_LABELS: Record<ChatAuthor, string> = {
+  HERBERT: 'Herbert',
+  JESSIKA: 'Jéssika',
+  ASSISTANT: 'Assistente',
+}
+
+export function isChatAuthor(value: unknown): value is ChatAuthor {
+  return typeof value === 'string' && (CHAT_AUTHORS as readonly string[]).includes(value)
+}

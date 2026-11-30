@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
 import { currentMonthRef } from '../src/lib/duedate'
 
 /** Removes every task so each test starts from an empty house. */
@@ -140,4 +141,79 @@ export async function listBills(request: APIRequestContext): Promise<ApiBill[]> 
   const response = await request.get('/api/bills')
   const { bills } = (await response.json()) as { bills: ApiBill[] }
   return bills
+}
+
+// ---------- Couple assistant helpers ----------
+
+export const FAKE_ANTHROPIC_URL = process.env.FAKE_ANTHROPIC_URL ?? 'http://127.0.0.1:3900'
+export const NO_KEY_BASE_URL = `http://127.0.0.1:${process.env.E2E_NO_KEY_PORT ?? '3124'}`
+
+function runChatScript(script: string, args: string[], databaseUrl: string) {
+  execFileSync(process.execPath, [script, ...args], {
+    cwd: process.cwd(),
+    env: { ...process.env, DATABASE_URL: databaseUrl },
+    stdio: 'ignore',
+  })
+}
+
+/** Wipes the chat table at the database level (assistant messages are undeletable via API). */
+export function resetChatDatabase(databaseUrl = 'file:../data/e2e.db') {
+  runChatScript('scripts/chat-reset.mjs', [], databaseUrl)
+}
+
+/** Seeds N deterministic messages (alternating authors) without calling the assistant. */
+export function seedChatDatabase(count: number, databaseUrl = 'file:../data/e2e.db') {
+  runChatScript('scripts/chat-seed.mjs', [String(count)], databaseUrl)
+}
+
+export async function resetFakeAnthropic() {
+  await fetch(`${FAKE_ANTHROPIC_URL}/__reset`, { method: 'POST' })
+}
+
+export async function setFakeAnthropicMode(mode: 'ok' | 'auth' | 'overloaded') {
+  await fetch(`${FAKE_ANTHROPIC_URL}/__mode`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ mode }),
+  })
+}
+
+export interface FakeAnthropicRequest {
+  model?: string
+  system?: string
+  messages: Array<{ role: 'user' | 'assistant'; content: string }>
+  max_tokens?: number
+}
+
+export async function fakeAnthropicRequests(): Promise<FakeAnthropicRequest[]> {
+  const response = await fetch(`${FAKE_ANTHROPIC_URL}/__state`)
+  const state = (await response.json()) as { requests: FakeAnthropicRequest[] }
+  return state.requests
+}
+
+export interface ChatMessagePayload {
+  id: string
+  author: string
+  content: string
+  createdAt: string
+}
+
+export async function listChatMessages(request: APIRequestContext): Promise<ChatMessagePayload[]> {
+  const response = await request.get('/api/chat/messages')
+  const payload = (await response.json()) as { messages: ChatMessagePayload[] }
+  return payload.messages
+}
+
+export async function sendChatMessage(
+  request: APIRequestContext,
+  content: string,
+  profile: 'HERBERT' | 'JESSIKA' = 'HERBERT',
+) {
+  const response = await request.post('/api/chat/messages', { data: { profile, content } })
+  expect(response.ok(), `POST /api/chat/messages failed with ${response.status()}`).toBeTruthy()
+  return (await response.json()) as {
+    message: ChatMessagePayload
+    reply: ChatMessagePayload | null
+    assistantError: { code: string; message: string } | null
+  }
 }

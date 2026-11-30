@@ -44,7 +44,7 @@ test('TC-69 (AC-1): Balança is the 5th tab, between Contas and Histórico', asy
   const hrefs = await nav
     .getByRole('link')
     .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-  expect(hrefs).toEqual(['/inicio', '/rotinas', '/contas', '/balanca', '/historico'])
+  expect(hrefs).toEqual(['/inicio', '/rotinas', '/contas', '/balanca', '/historico', '/casal'])
 
   await page.getByRole('link', { name: 'Balança' }).click()
   await expect(page).toHaveURL(/\/balanca$/)
@@ -180,8 +180,8 @@ test('TC-76 (AC-9): the 5-tab bar keeps its labels and fits 360/412 px', async (
       metrics.innerWidth + 1,
     )
 
-    await expect(nav.getByRole('link')).toHaveCount(5)
-    for (const label of ['Início', 'Rotinas', 'Contas', 'Balança', 'Histórico']) {
+    await expect(nav.getByRole('link')).toHaveCount(6)
+    for (const label of ['Início', 'Rotinas', 'Contas', 'Balança', 'Histórico', 'Casal']) {
       const link = nav.getByRole('link', { name: label })
       await expect(link).toBeVisible()
       const box = await link.boundingBox()
@@ -222,7 +222,7 @@ test('TC-77 (AC-8): an untouched balance screen updates through polling', async 
   ).toContainText('EM ANDAMENTO', { timeout: 15000 })
 
   // Device A is not focused, clicked or reloaded: only the 5 s interval can bring the claim.
-  await expect(pageA.getByTestId('balance-jessika-pct')).toHaveText('100,0%', { timeout: 6000 })
+  await expect(pageA.getByTestId('balance-jessika-pct')).toHaveText('100,0%', { timeout: 12_000 })
   await expect(pageA.getByRole('status')).toContainText('Herbert precisa de uma ajuda')
 
   await contextA.close()

@@ -10,10 +10,14 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "e2e:server": "node scripts/e2e-server.mjs",
+    "e2e:server:no-key": "node scripts/e2e-server.mjs --no-key",
+    "e2e:fake-anthropic": "node scripts/fake-anthropic.mjs",
+    "chat:reset": "node scripts/chat-reset.mjs",
     "db:deploy": "prisma migrate deploy",
     "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@prisma/client": "^6.19.3",
     "framer-motion": "^12.23.24",
     "lucide-react": "^0.548.0",

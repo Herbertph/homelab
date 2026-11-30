@@ -45,3 +45,12 @@ model Bill {
 
   @@index([monthRef, status])
 }
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  author    String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

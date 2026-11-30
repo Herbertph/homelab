@@ -1,10 +1,12 @@
-import type { Bill as BillRow, Task as TaskRow } from '@prisma/client'
+import type { Bill as BillRow, ChatMessage as ChatMessageRow, Task as TaskRow } from '@prisma/client'
 import type {
   Assignee,
   Bill,
   BillCategory,
   BillStatus,
   Category,
+  ChatAuthor,
+  ChatMessage,
   Priority,
   Profile,
   RecurrenceRule,
@@ -45,6 +47,16 @@ export function toApiBill(row: BillRow): Bill {
     paidBy: row.paidBy as Assignee,
     paidAt: row.paidAt?.toISOString() ?? null,
     notes: row.notes,
+    createdAt: row.createdAt.toISOString(),
+  }
+}
+
+/** Maps a Prisma chat row to the JSON shape served by the API. */
+export function toApiChatMessage(row: ChatMessageRow): ChatMessage {
+  return {
+    id: row.id,
+    author: row.author as ChatAuthor,
+    content: row.content,
     createdAt: row.createdAt.toISOString(),
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildAnthropicMessages,
+  pendingReplyIds,
   shouldTriggerReply,
   trimAssistantReply,
   validateChatInput,
@@ -114,5 +115,52 @@ describe('trimAssistantReply', () => {
 
     expect(trimmed.length).toBeLessThanOrEqual(4000)
     expect(trimmed.endsWith('palavrasâ€¦')).toBe(true)
+  })
+})
+
+describe('pendingReplyIds (#21)', () => {
+  it('returns nothing for an empty thread or a thread ending with a reply', () => {
+    expect(pendingReplyIds([])).toEqual([])
+    expect(
+      pendingReplyIds([
+        { id: 'u1', author: 'HERBERT', content: 'oi' },
+        { id: 'a1', author: 'ASSISTANT', content: 'olá' },
+      ]),
+    ).toEqual([])
+  })
+
+  it('flags a user message that never got a reply (reload/restart case)', () => {
+    expect(pendingReplyIds([{ id: 'u1', author: 'HERBERT', content: 'oi' }])).toEqual(['u1'])
+    expect(
+      pendingReplyIds([
+        { id: 'a1', author: 'ASSISTANT', content: 'olá' },
+        { id: 'u2', author: 'JESSIKA', content: 'oi de novo' },
+      ]),
+    ).toEqual(['u2'])
+  })
+
+  it('flags consecutive user messages after the last reply', () => {
+    expect(
+      pendingReplyIds([
+        { id: 'a1', author: 'ASSISTANT', content: 'olá' },
+        { id: 'u2', author: 'HERBERT', content: 'primeira' },
+        { id: 'u3', author: 'JESSIKA', content: 'segunda' },
+      ]),
+    ).toEqual(['u2', 'u3'])
+  })
+
+  it('follows the thread rule: a later reply clears earlier user messages', () => {
+    expect(
+      pendingReplyIds([
+        { id: 'u1', author: 'HERBERT', content: 'primeira' },
+        { id: 'u2', author: 'JESSIKA', content: 'segunda' },
+        { id: 'a2', author: 'ASSISTANT', content: 'resposta' },
+      ]),
+    ).toEqual([])
+  })
+
+  it('ignores assistant-only threads and messages without an id', () => {
+    expect(pendingReplyIds([{ author: 'ASSISTANT', content: 'sozinho' }])).toEqual([])
+    expect(pendingReplyIds([{ author: 'HERBERT', content: 'sem id' }])).toEqual([])
   })
 })

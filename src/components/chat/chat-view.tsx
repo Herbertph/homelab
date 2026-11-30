@@ -84,7 +84,8 @@ function ChatFooter() {
 export function ChatView() {
   const { profile } = useProfile()
   const { notify } = useToast()
-  const { messages, loading, configured, sending, replyErrors, send, retry, remove } = useChat()
+  const { messages, loading, configured, sending, replyErrors, pendingReplyIds, send, retry, remove } =
+    useChat()
   const [draft, setDraft] = useState('')
   const [retryingId, setRetryingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -129,6 +130,8 @@ export function ChatView() {
     return result
   }
 
+  const pending = new Set(pendingReplyIds)
+
   return (
     <>
       <div className="px-4 pt-4 pb-40">
@@ -161,9 +164,9 @@ export function ChatView() {
                     deleting={deletingId === message.id}
                     onDelete={() => handleDelete(message.id)}
                   />
-                  {replyErrors[message.id] && (
+                  {pending.has(message.id) && (
                     <FailedReply
-                      error={replyErrors[message.id]}
+                      error={replyErrors[message.id] ?? 'O assistente não respondeu a esta mensagem.'}
                       retrying={retryingId === message.id}
                       onRetry={() => handleRetry(message.id)}
                     />

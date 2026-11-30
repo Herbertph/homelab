@@ -2,7 +2,7 @@
 
 export type RequestResult<T> =
   | { ok: true; data: T }
-  | { ok: false; errors: Record<string, string> }
+  | { ok: false; errors: Record<string, string>; status: number }
 
 export async function requestJson<T>(
   url: string,
@@ -19,7 +19,7 @@ export async function requestJson<T>(
       cache: 'no-store',
     })
   } catch {
-    return { ok: false, errors: { form: 'Sem conexão com o servidor.' } }
+    return { ok: false, errors: { form: 'Sem conexão com o servidor.' }, status: 0 }
   }
 
   const payload = response.status === 204 ? null : await response.json().catch(() => null)
@@ -29,7 +29,7 @@ export async function requestJson<T>(
       payload && typeof payload === 'object' && 'errors' in payload
         ? ((payload as { errors: Record<string, string> }).errors ?? {})
         : {}
-    return { ok: false, errors: { form: fallbackError, ...errors } }
+    return { ok: false, errors: { form: fallbackError, ...errors }, status: response.status }
   }
 
   return { ok: true, data: payload as T }

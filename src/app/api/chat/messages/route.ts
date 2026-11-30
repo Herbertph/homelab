@@ -7,7 +7,7 @@ import {
   assistantErrorMessage,
   errorStatus,
 } from '@/lib/assistant-config'
-import { shouldTriggerReply, validateChatInput } from '@/lib/chat'
+import { shouldTriggerReply, pendingReplyIds, validateChatInput } from '@/lib/chat'
 import { chatRateLimiter } from '@/lib/chat-rate-limit'
 import { prisma } from '@/lib/prisma'
 import { CHAT_RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
@@ -21,10 +21,14 @@ export async function GET() {
     prisma.chatMessage.findMany({ orderBy: { createdAt: 'asc' } }),
     Promise.resolve(assistantConfig()),
   ])
+  const payload = messages.map(toApiChatMessage)
 
   return NextResponse.json({
-    messages: messages.map(toApiChatMessage),
+    messages: payload,
     assistantConfigured: config !== null,
+    // Derived from the stored thread so the retry affordance survives reloads and
+    // container restarts (#21).
+    pendingReplyIds: pendingReplyIds(payload),
   })
 }
 

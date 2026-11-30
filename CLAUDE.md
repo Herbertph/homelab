@@ -69,7 +69,7 @@ src/
     api/bills/[id]/unpay/    POST   Undo
     api/bills/copy-fixed/    POST   copy the previous month's fixed bills
     api/balance/             GET    workload summary for the last 30 days
-    api/chat/messages/       GET list (+configured flag), POST save + reply
+    api/chat/messages/       GET list (+configured flag, pending-reply ids), POST save + reply
     api/chat/messages/[id]/  DELETE own message (403 otherwise)
     api/chat/messages/[id]/retry/ POST regenerate a missing reply
   components/                shell, header, profile picker, bottom sheet, cards, views
@@ -108,7 +108,7 @@ scripts/chat-seed.mjs        seeds N chat messages without API calls (context-wi
 - The Anthropic key lives only in the server env (`.env`, compose passthrough). Without it, messages still save and the UI shows a setup banner plus "Tentar novamente"; `POST /api/chat/messages/[id]/retry` regenerates the reply without duplicating the user message.
 - Rate limiting is in-memory (20 generations/hour by default, `CHAT_RATE_LIMIT_PER_HOUR` overrides) and lives on `globalThis` so every route bundle and dev hot reload shares one counter; a 429 saves nothing and makes no Anthropic call. Missing-key sends also consume a slot.
 - Only the author can delete a user message (403 otherwise, assistant messages are permanent); deletion never regenerates past replies.
-- The "Tentar novamente" state for a failed reply lives in the client (`useChat`), because the spec's `ChatMessage` model has no error/status column: a reload hides the retry affordance, but `POST /api/chat/messages/[id]/retry` still regenerates from the saved message when called.
+- Pending replies are derived server-side: `GET /api/chat/messages` returns `pendingReplyIds` (user messages that still have no assistant reply after them, `src/lib/chat.ts`), so the "Tentar novamente" affordance survives reloads and container restarts. Retry is idempotent: when a reply already exists it answers 409 ("O assistente já respondeu esta mensagem.") and the client refreshes instead of duplicating. The per-session copy of a live failure (`replyErrors` in `useChat`) only provides the specific error text.
 - E2E never calls Anthropic: `scripts/fake-anthropic.mjs` answers `POST /v1/messages` (modes `ok`/`auth`/`overloaded`) and the app reaches it through `ANTHROPIC_BASE_URL`.
 
 ## Conventions

@@ -21,9 +21,12 @@ process.env.NEXT_DIST_DIR = noKey ? '.next-no-key' : (process.env.NEXT_DIST_DIR 
 
 if (noKey) {
   // Missing-key mode: no assistant credentials at all, tiny rate budget for the 429 test.
-  delete process.env.ANTHROPIC_API_KEY
-  delete process.env.ANTHROPIC_BASE_URL
-  delete process.env.ANTHROPIC_MODEL
+  // The vars are set to empty strings (not deleted) because Next only fills `.env`
+  // values for variables that are `undefined` — a real key in a developer's `.env`
+  // must never reach this instance (or the real Anthropic API).
+  process.env.ANTHROPIC_API_KEY = ''
+  process.env.ANTHROPIC_BASE_URL = ''
+  process.env.ANTHROPIC_MODEL = ''
   process.env.CHAT_RATE_LIMIT_PER_HOUR = process.env.CHAT_RATE_LIMIT_PER_HOUR ?? '2'
 } else {
   process.env.ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY ?? 'e2e-fake-key'

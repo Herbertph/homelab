@@ -24,7 +24,7 @@ test('TC-88 (AC-4): without a key the message is saved, the banner shows and not
   await pickProfile(page, 'Herbert')
 
   // The first API hit compiles the route in `next dev`; allow for that cold start.
-  await expect(page.getByTestId('chat-setup-banner')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('chat-setup-banner')).toBeVisible({ timeout: 45_000 })
   await expect(page.getByTestId('chat-setup-banner')).toContainText('ANTHROPIC_API_KEY')
 
   const before = (await fakeAnthropicRequests()).length

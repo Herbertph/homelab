@@ -2,7 +2,7 @@
 // The API key is read from the process environment and never leaves this module's values:
 // it is not logged, stored in the database or returned to the browser.
 
-export const DEFAULT_ASSISTANT_MODEL = 'claude-sonnet-4-5'
+export const DEFAULT_ASSISTANT_MODEL = 'claude-sonnet-5-5'
 
 export interface AssistantConfig {
   apiKey: string

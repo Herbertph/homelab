@@ -108,6 +108,7 @@ scripts/chat-seed.mjs        seeds N chat messages without API calls (context-wi
 - The Anthropic key lives only in the server env (`.env`, compose passthrough). Without it, messages still save and the UI shows a setup banner plus "Tentar novamente"; `POST /api/chat/messages/[id]/retry` regenerates the reply without duplicating the user message.
 - Rate limiting is in-memory (20 generations/hour by default, `CHAT_RATE_LIMIT_PER_HOUR` overrides) and lives on `globalThis` so every route bundle and dev hot reload shares one counter; a 429 saves nothing and makes no Anthropic call. Missing-key sends also consume a slot.
 - Only the author can delete a user message (403 otherwise, assistant messages are permanent); deletion never regenerates past replies.
+- The "Tentar novamente" state for a failed reply lives in the client (`useChat`), because the spec's `ChatMessage` model has no error/status column: a reload hides the retry affordance, but `POST /api/chat/messages/[id]/retry` still regenerates from the saved message when called.
 - E2E never calls Anthropic: `scripts/fake-anthropic.mjs` answers `POST /v1/messages` (modes `ok`/`auth`/`overloaded`) and the app reaches it through `ANTHROPIC_BASE_URL`.
 
 ## Conventions

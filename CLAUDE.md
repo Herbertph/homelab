@@ -53,6 +53,7 @@ src/
     page.tsx                 redirects to /inicio
     inicio|rotinas|historico/page.tsx          task tabs
     contas/page.tsx          Bills module (month navigation, cards, list)
+    balanca/page.tsx         workload balance tab (5th tab)
     api/tasks/               GET, POST
     api/tasks/[id]/          PATCH, DELETE
     api/tasks/[id]/claim/    POST   "Peguei"
@@ -62,12 +63,15 @@ src/
     api/bills/[id]/pay/      POST   idempotent one-tap payment
     api/bills/[id]/unpay/    POST   Undo
     api/bills/copy-fixed/    POST   copy the previous month's fixed bills
+    api/balance/             GET    workload summary for the last 30 days
   components/                shell, header, profile picker, bottom sheet, cards, views
   components/bills/          month switcher, summary cards, progress, bill row/sheet, copy button
   hooks/useTasks.tsx         tasks context: 5 s polling + focus/visibility refetch
   hooks/useBills.tsx         bills context (same sync) + selected month
+  hooks/useBalance.ts        balance summary (same sync, used by the Balança tab)
   lib/                       pure logic: types, recurrence, filters, validation, dates,
-                             currency, bill summary/due dates, serialization, prisma client
+                             currency, bill summary/due dates, workload balance,
+                             serialization, prisma client
   lib/*.test.ts              Vitest suites (named after AC-n when they map to a criterion)
 e2e/                         Playwright suites (AC-n/TC-n in every test title)
 scripts/e2e-server.mjs       throwaway server for Playwright
@@ -84,6 +88,7 @@ scripts/e2e-server.mjs       throwaway server for Playwright
 - Paying is idempotent: `POST /api/bills/[id]/pay` flips only a `PENDENTE` row with a conditional `updateMany` (same pattern as `/claim` and `/complete`), so a second tap from the other phone keeps the original `paidBy`/`paidAt`.
 - `POST /api/bills/copy-fixed` copies only `isFixed` bills of the previous `monthRef`, always as `PENDENTE`/`NINGUEM`, inside one transaction; it refuses a month that already has bills.
 - Money is stored as `Float` in reais and parsed/formatted by `src/lib/currency.ts` (`parseAmount`, `formatCurrency`); amounts are 0 < amount ≤ 999999.99.
+- The Balança tab is read-only: `src/lib/balance.ts` (`computeBalance`) counts open tasks by `assignedTo` and tasks completed inside the 30-day window by `completedBy`, then derives shares, the pp difference, the verdict (≤10 balanced, ≤25 tipping, >25 needs help) and the beam tilt. Nothing is written back to tasks.
 
 ## Conventions
 

@@ -5,6 +5,7 @@ import {
   Clock,
   CreditCard,
   Home,
+  Scale,
   type LucideIcon,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -26,6 +27,7 @@ const ITEMS: NavItem[] = [
   { href: '/inicio', label: 'Início', icon: Home },
   { href: '/rotinas', label: 'Rotinas', icon: ClipboardList },
   { href: '/contas', label: 'Contas', icon: CreditCard },
+  { href: '/balanca', label: 'Balança', icon: Scale },
   { href: '/historico', label: 'Histórico', icon: Clock },
 ]
 

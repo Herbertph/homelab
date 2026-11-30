@@ -32,3 +32,33 @@ const shutdown = () => server.kill()
 process.on('SIGTERM', shutdown)
 process.on('SIGINT', shutdown)
 server.on('exit', (code) => process.exit(code ?? 0))
+
+// `next dev` compiles routes on first request. Warm every page route once so a
+// client-side <Link> click in a test never races an on-demand compile.
+const ROUTES = ['/inicio', '/rotinas', '/contas', '/balanca', '/historico']
+
+async function waitUntilReady(url, timeoutMs = 120_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url)
+      if (response.ok) return true
+    } catch {
+      // server still booting
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300))
+  }
+  return false
+}
+
+void (async () => {
+  const base = `http://127.0.0.1:${port}`
+  if (!(await waitUntilReady(`${base}/inicio`))) return
+  for (const route of ROUTES) {
+    try {
+      await fetch(`${base}${route}`)
+    } catch {
+      // best effort: a failed warm-up only costs the test its own compile time
+    }
+  }
+})()

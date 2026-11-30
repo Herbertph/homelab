@@ -29,7 +29,7 @@ async function sendFromUi(page: Page, content: string) {
   await page.getByRole('button', { name: 'Enviar' }).click()
 }
 
-test('TC-64 (AC-1, AC-13): the 6th tab opens the chat with both footer notes', async ({ page }) => {
+test('TC-79 (AC-1, AC-13): the 6th tab opens the chat with both footer notes', async ({ page }) => {
   await page.request.get('/casal')
   await page.goto('/inicio')
   await pickProfile(page, 'Herbert')
@@ -54,7 +54,7 @@ test('TC-64 (AC-1, AC-13): the 6th tab opens the chat with both footer notes', a
   ).toBeVisible()
 })
 
-test('TC-65 (AC-1, AC-11): six tabs stay inside the viewport at 360/412 px', async ({ page }) => {
+test('TC-80 (AC-1, AC-11): six tabs stay inside the viewport at 360/412 px', async ({ page }) => {
   await openChat(page)
   const nav = page.getByRole('navigation', { name: 'Navegação principal' })
 
@@ -95,7 +95,7 @@ test('TC-65 (AC-1, AC-11): six tabs stay inside the viewport at 360/412 px', asy
   }
 })
 
-test('TC-66 (AC-2): sending a message shows the waiting indicator then the reply', async ({
+test('TC-81 (AC-2): sending a message shows the waiting indicator then the reply', async ({
   page,
   request,
 }) => {
@@ -117,7 +117,7 @@ test('TC-66 (AC-2): sending a message shows the waiting indicator then the reply
   expect(messages.map((message) => message.author)).toEqual(['HERBERT', 'ASSISTANT'])
 })
 
-test('TC-67 (AC-3): blank and oversized messages are blocked and not persisted', async ({
+test('TC-82 (AC-3): blank and oversized messages are blocked and not persisted', async ({
   page,
   request,
 }) => {
@@ -139,7 +139,7 @@ test('TC-67 (AC-3): blank and oversized messages are blocked and not persisted',
   expect(await listChatMessages(request)).toHaveLength(0)
 })
 
-test('TC-68 (AC-5): an Anthropic failure keeps the message and the retry succeeds', async ({
+test('TC-83 (AC-5): an Anthropic failure keeps the message and the retry succeeds', async ({
   page,
   request,
 }) => {
@@ -164,7 +164,7 @@ test('TC-68 (AC-5): an Anthropic failure keeps the message and the retry succeed
   expect(afterRetry.filter((message) => message.author === 'HERBERT')).toHaveLength(1)
 })
 
-test('TC-69 (AC-6): only the last 30 messages go to the assistant', async ({ page }) => {
+test('TC-84 (AC-6): only the last 30 messages go to the assistant', async ({ page }) => {
   seedChatDatabase(40)
 
   const response = await page.request.post('/api/chat/messages', {
@@ -184,7 +184,7 @@ test('TC-69 (AC-6): only the last 30 messages go to the assistant', async ({ pag
   expect(sent.every((message) => message.role === 'user')).toBe(true)
 })
 
-test('TC-70 (AC-7): each author renders with its own badge and the assistant never repeats', async ({
+test('TC-85 (AC-7): each author renders with its own badge and the assistant never repeats', async ({
   page,
   request,
 }) => {
@@ -210,7 +210,7 @@ test('TC-70 (AC-7): each author renders with its own badge and the assistant nev
   }
 })
 
-test('TC-71 (AC-8): a message sent on one phone reaches the other', async ({ browser, request }) => {
+test('TC-86 (AC-8): a message sent on one phone reaches the other', async ({ browser, request }) => {
   resetChatDatabase()
 
   const contextA = await browser.newContext()
@@ -228,12 +228,13 @@ test('TC-71 (AC-8): a message sent on one phone reaches the other', async ({ bro
 
   await pageA.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(pageA.getByText('Queria agradecer o jantar de ontem')).toBeVisible({ timeout: 5000 })
+  await expect(pageA.getByText(/Resposta do assistente/)).toBeVisible()
 
   await contextA.close()
   await contextB.close()
 })
 
-test('TC-72 (AC-9): deleting is limited to your own messages', async ({ page, request }) => {
+test('TC-87 (AC-9): deleting is limited to your own messages', async ({ page, request }) => {
   const mine = await sendChatMessage(request, 'Mensagem do Herbert', 'HERBERT')
   const theirs = await sendChatMessage(request, 'Mensagem da Jéssika', 'JESSIKA')
 
@@ -261,10 +262,30 @@ test('TC-72 (AC-9): deleting is limited to your own messages', async ({ page, re
   // Happy path: Herbert deletes his own message after confirmation.
   await page.getByRole('button', { name: 'Excluir a mensagem de Herbert' }).click()
   await expect(page.getByText('Excluir esta mensagem? A conversa continua sem ela.')).toBeVisible()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByText('Excluir esta mensagem? A conversa continua sem ela.')).toHaveCount(0)
+  await expect(page.getByText('Mensagem do Herbert')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Excluir a mensagem de Herbert' }).click()
   await page.getByRole('button', { name: 'Excluir', exact: true }).click()
 
   await expect(page.getByText('Mensagem do Herbert')).toHaveCount(0)
   await expect(page.getByText('Mensagem excluída.')).toBeVisible()
   const remaining = await listChatMessages(request)
   expect(remaining.some((message) => message.id === mine.message.id)).toBe(false)
+})
+
+test('TC-90 (AC-7): concurrent retries create a single assistant reply', async ({ request }) => {
+  await setFakeAnthropicMode('auth')
+  const sent = await sendChatMessage(request, 'Mensagem para retry', 'HERBERT')
+  expect(sent.reply).toBeNull()
+
+  await setFakeAnthropicMode('ok')
+  await Promise.all([
+    request.post(`/api/chat/messages/${sent.message.id}/retry`, { data: { profile: 'HERBERT' } }),
+    request.post(`/api/chat/messages/${sent.message.id}/retry`, { data: { profile: 'HERBERT' } }),
+  ])
+
+  const messages = await listChatMessages(request)
+  expect(messages.filter((message) => message.author === 'ASSISTANT')).toHaveLength(1)
 })

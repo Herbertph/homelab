@@ -17,7 +17,7 @@ test.beforeEach(async () => {
   await resetFakeAnthropic()
 })
 
-test('TC-73 (AC-4): without a key the message is saved, the banner shows and nothing is sent to Anthropic', async ({
+test('TC-88 (AC-4): without a key the message is saved, the banner shows and nothing is sent to Anthropic', async ({
   page,
 }) => {
   await page.goto(`${NO_KEY_BASE_URL}/casal`)
@@ -54,7 +54,7 @@ test('TC-73 (AC-4): without a key the message is saved, the banner shows and not
   expect(messages[0]).toMatchObject({ author: 'HERBERT', content: 'Hoje foi um dia difícil' })
 })
 
-test('TC-74 (AC-10): the hourly budget answers a friendly 429 without calling Anthropic', async ({
+test('TC-89 (AC-10): the hourly budget answers a friendly 429 without calling Anthropic', async ({
   page,
 }) => {
   // The no-key server runs with CHAT_RATE_LIMIT_PER_HOUR=2.

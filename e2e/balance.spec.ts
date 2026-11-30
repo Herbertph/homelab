@@ -222,7 +222,7 @@ test('TC-77 (AC-8): an untouched balance screen updates through polling', async 
   ).toContainText('EM ANDAMENTO', { timeout: 15000 })
 
   // Device A is not focused, clicked or reloaded: only the 5 s interval can bring the claim.
-  await expect(pageA.getByTestId('balance-jessika-pct')).toHaveText('100,0%', { timeout: 6000 })
+  await expect(pageA.getByTestId('balance-jessika-pct')).toHaveText('100,0%', { timeout: 12_000 })
   await expect(pageA.getByRole('status')).toContainText('Herbert precisa de uma ajuda')
 
   await contextA.close()

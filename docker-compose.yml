@@ -9,6 +9,8 @@ services:
     environment:
       DATABASE_URL: file:/app/data/homeops.db
       TZ: America/Sao_Paulo
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
     volumes:
       - homeops-data:/app/data
     healthcheck:

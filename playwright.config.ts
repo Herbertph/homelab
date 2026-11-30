@@ -11,9 +11,10 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  // Two `next dev` servers compile routes on demand; a first hit can exceed the
-  // 5 s default, so assertions get a little more headroom.
-  expect: { timeout: 10_000 },
+  // Two `next dev` servers compile routes on demand and the machine is busy:
+  // give each test (and every assertion) more headroom than the 30 s / 5 s defaults.
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   reporter: process.env.CI ? [['github'], ['list']] : [['list']],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

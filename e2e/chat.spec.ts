@@ -16,6 +16,9 @@ test.beforeEach(async ({ request }) => {
   await request.get('/api/tasks')
 })
 
+// Two dev servers compile on demand; the API-failure retry waits on a cold route.
+test.describe.configure({ timeout: 120_000 })
+
 async function openChat(page: Page) {
   await page.goto('/casal')
   await pickProfile(page, 'Herbert')
@@ -155,7 +158,7 @@ test('TC-68 (AC-5): an Anthropic failure keeps the message and the retry succeed
   await page.getByRole('button', { name: 'Tentar novamente' }).click()
 
   // First hit on the retry route compiles it in `next dev`; allow for that cold start.
-  await expect(page.getByText(/Resposta do assistente/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Resposta do assistente/)).toBeVisible({ timeout: 30_000 })
   const afterRetry = await listChatMessages(request)
   expect(afterRetry.map((message) => message.author)).toEqual(['HERBERT', 'ASSISTANT'])
   expect(afterRetry.filter((message) => message.author === 'HERBERT')).toHaveLength(1)

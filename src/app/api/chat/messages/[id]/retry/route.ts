@@ -7,7 +7,7 @@ import {
   assistantErrorMessage,
   errorStatus,
 } from '@/lib/assistant-config'
-import { validateChatInput } from '@/lib/chat'
+import { pendingReplyIds, validateChatInput } from '@/lib/chat'
 import { beginChatReply, endChatReply } from '@/lib/chat-inflight'
 import { chatRateLimiter } from '@/lib/chat-rate-limit'
 import { prisma } from '@/lib/prisma'
@@ -54,6 +54,19 @@ export async function POST(request: Request, { params }: RouteContext) {
     return NextResponse.json({ errors: validation.errors }, { status: 400 })
   }
 
+  const history = (await prisma.chatMessage.findMany({ orderBy: { createdAt: 'asc' } })).map(
+    toApiChatMessage,
+  )
+
+  // Idempotent retry (FR-7, #21): a reply already exists for this message, so the
+  // caller only needs to refresh instead of generating a duplicate.
+  if (!pendingReplyIds(history).includes(id)) {
+    return NextResponse.json(
+      { errors: { form: 'O assistente já respondeu esta mensagem.' } },
+      { status: 409 },
+    )
+  }
+
   // Concurrent retries for the same message must not each call Anthropic and
   // append a reply (#20). The loser gets a friendly 409 without spending budget.
   if (!beginChatReply(id)) {
@@ -78,9 +91,6 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     try {
-      const history = (await prisma.chatMessage.findMany({ orderBy: { createdAt: 'asc' } })).map(
-        toApiChatMessage,
-      )
       const targetIndex = history.findIndex((message) => message.id === target.id)
       const context = targetIndex >= 0 ? history.slice(0, targetIndex + 1) : history
       const text = await generateAssistantReply(config, context)

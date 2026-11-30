@@ -23,8 +23,10 @@ export interface UseChatResult {
   configured: boolean
   /** A message is being saved / the assistant is thinking (FR-3). */
   sending: boolean
-  /** user message id -> friendly error for the missing assistant reply (FR-7). */
+  /** Specific copy for a failed reply, when this session saw the failure (FR-7). */
   replyErrors: Record<string, string>
+  /** User messages the server says still have no reply (FR-3, #21). */
+  pendingReplyIds: string[]
   refresh: () => Promise<void>
   send: (content: string, profile: Profile) => Promise<SendResult>
   retry: (messageId: string, profile: Profile) => Promise<SendResult>
@@ -34,6 +36,7 @@ export interface UseChatResult {
 interface ChatListResponse {
   messages: ChatMessage[]
   assistantConfigured: boolean
+  pendingReplyIds: string[]
 }
 
 interface SendResponse {
@@ -54,6 +57,7 @@ export function useChat(): UseChatResult {
   const [configured, setConfigured] = useState(true)
   const [sending, setSending] = useState(false)
   const [replyErrors, setReplyErrors] = useState<Record<string, string>>({})
+  const [pendingReplyIds, setPendingReplyIds] = useState<string[]>([])
 
   const refresh = useCallback(async () => {
     try {
@@ -62,6 +66,7 @@ export function useChat(): UseChatResult {
       const payload = (await response.json()) as ChatListResponse
       setMessages(payload.messages)
       setConfigured(payload.assistantConfigured)
+      setPendingReplyIds(payload.pendingReplyIds ?? [])
     } catch {
       // Network hiccup: keep the last thread and retry on the next tick.
     } finally {
@@ -133,6 +138,18 @@ export function useChat(): UseChatResult {
       )
 
       if (!result.ok) {
+        // 409 means the reply already exists (or is being generated): refresh instead
+        // of generating a duplicate (FR-7, #21).
+        if (result.status === 409) {
+          setReplyErrors((current) => {
+            const next = { ...current }
+            delete next[messageId]
+            return next
+          })
+          await refresh()
+          return { ok: true }
+        }
+
         const error = result.errors.form ?? 'Não foi possível tentar novamente.'
         setReplyErrors((current) => ({ ...current, [messageId]: error }))
         return { ok: false, error }
@@ -176,5 +193,16 @@ export function useChat(): UseChatResult {
     [refresh],
   )
 
-  return { messages, loading, configured, sending, replyErrors, refresh, send, retry, remove }
+  return {
+    messages,
+    loading,
+    configured,
+    sending,
+    replyErrors,
+    pendingReplyIds,
+    refresh,
+    send,
+    retry,
+    remove,
+  }
 }

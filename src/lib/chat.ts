@@ -74,3 +74,21 @@ export function trimAssistantReply(reply: string, limit = CHAT_MAX_REPLY_LENGTH)
   const body = lastSpace > limit - 120 ? cut.slice(0, lastSpace) : cut
   return `${body.trimEnd()}…`
 }
+
+/**
+ * Ids of user messages that still have no assistant reply after them (FR-3, #21).
+ * The list endpoint derives this server-side so the "Tentar novamente" affordance
+ * survives reloads and container restarts.
+ */
+export function pendingReplyIds(messages: ChatMessageLike[]): string[] {
+  let lastAssistantIndex = -1
+
+  messages.forEach((message, index) => {
+    if (message.author === 'ASSISTANT') lastAssistantIndex = index
+  })
+
+  return messages
+    .slice(lastAssistantIndex + 1)
+    .filter((message) => message.author !== 'ASSISTANT' && Boolean(message.id))
+    .map((message) => message.id as string)
+}

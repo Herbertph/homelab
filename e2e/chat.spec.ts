@@ -289,3 +289,52 @@ test('TC-90 (AC-7): concurrent retries create a single assistant reply', async (
   const messages = await listChatMessages(request)
   expect(messages.filter((message) => message.author === 'ASSISTANT')).toHaveLength(1)
 })
+
+test('TC-91 (FR-3, #21): the retry affordance survives a page reload', async ({ page, request }) => {
+  await openChat(page)
+  await setFakeAnthropicMode('auth')
+
+  await sendFromUi(page, 'Mensagem órfã depois do reload')
+  await expect(page.getByText('Não foi possível gerar a resposta.')).toBeVisible()
+
+  const [orphan] = await listChatMessages(request)
+  const beforeReload = await page.request.get('/api/chat/messages')
+  expect(((await beforeReload.json()) as { pendingReplyIds: string[] }).pendingReplyIds).toEqual([
+    orphan.id,
+  ])
+
+  // The client state (replyErrors) is gone, but the pending state comes from the server.
+  await page.reload()
+  await expect(page.getByText('O assistente não respondeu a esta mensagem.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tentar novamente' })).toBeVisible()
+
+  await setFakeAnthropicMode('ok')
+  await page.getByRole('button', { name: 'Tentar novamente' }).click()
+  await expect(page.getByText(/Resposta do assistente/)).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Tentar novamente' })).toHaveCount(0)
+
+  const afterRetry = await page.request.get('/api/chat/messages')
+  expect(((await afterRetry.json()) as { pendingReplyIds: string[] }).pendingReplyIds).toEqual([])
+})
+
+test('TC-92 (FR-7, #21): retrying an already answered message answers 409', async ({ request }) => {
+  await setFakeAnthropicMode('auth')
+  const sent = await sendChatMessage(request, 'Mensagem para retry idempotente', 'HERBERT')
+  expect(sent.reply).toBeNull()
+
+  await setFakeAnthropicMode('ok')
+  const first = await request.post(`/api/chat/messages/${sent.message.id}/retry`, {
+    data: { profile: 'HERBERT' },
+  })
+  expect(first.status()).toBe(200)
+
+  const second = await request.post(`/api/chat/messages/${sent.message.id}/retry`, {
+    data: { profile: 'HERBERT' },
+  })
+  expect(second.status()).toBe(409)
+  const body = (await second.json()) as { errors: { form: string } }
+  expect(body.errors.form).toBe('O assistente já respondeu esta mensagem.')
+
+  const messages = await listChatMessages(request)
+  expect(messages.filter((message) => message.author === 'ASSISTANT')).toHaveLength(1)
+})

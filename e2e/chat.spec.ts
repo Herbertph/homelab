@@ -290,7 +290,7 @@ test('TC-90 (AC-7): concurrent retries create a single assistant reply', async (
   expect(messages.filter((message) => message.author === 'ASSISTANT')).toHaveLength(1)
 })
 
-test('TC-91 (FR-3, #21): the retry affordance survives a page reload', async ({ page, request }) => {
+test('TC-92 (FR-3, #21): the retry affordance survives a page reload', async ({ page, request }) => {
   await openChat(page)
   await setFakeAnthropicMode('auth')
 
@@ -317,7 +317,7 @@ test('TC-91 (FR-3, #21): the retry affordance survives a page reload', async ({ 
   expect(((await afterRetry.json()) as { pendingReplyIds: string[] }).pendingReplyIds).toEqual([])
 })
 
-test('TC-92 (FR-7, #21): retrying an already answered message answers 409', async ({ request }) => {
+test('TC-93 (FR-7, #21): retrying an already answered message answers 409', async ({ request }) => {
   await setFakeAnthropicMode('auth')
   const sent = await sendChatMessage(request, 'Mensagem para retry idempotente', 'HERBERT')
   expect(sent.reply).toBeNull()

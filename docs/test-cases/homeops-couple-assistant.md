@@ -7,6 +7,8 @@ TC numbering continues the global sequence: tasks TC-1..TC-48, bills TC-49..TC-6
 
 **Retest 2026-11-30 (`f9cc63d`):** issues #19 and #20 verified — the default model is now `claude-sonnet-5-5` (active per Anthropic) and concurrent retries are guarded with a 409 (TC-90 passes). Unit 140/140 and the full e2e suite 82/82. The real-key smoke test remains an ops step after Herbert configures `ANTHROPIC_API_KEY`.
 
+**Retest 2026-11-30 (`94b6cbf`, #21):** the pending-reply state is now derived server-side (`GET /api/chat/messages` returns `pendingReplyIds`), so the "Tentar novamente" card survives a page reload/restart (TC-92), and a sequential retry of an already-answered message answers 409 instead of duplicating (TC-93). Unit 145/145 and the full e2e suite 84/84. The `.env` now has a real key/model and the deployed thread shows a completed exchange; the Analyst still confirms the model/cost.
+
 ## Traceability summary
 
 | Acceptance criterion | Test cases |
@@ -24,6 +26,7 @@ TC numbering continues the global sequence: tasks TC-1..TC-48, bills TC-49..TC-6
 | AC-11 Regression | TC-80 and the tasks/bills/balance suites |
 | AC-12 Persistence | TC-91 |
 | AC-13 Transparency/disclaimer | TC-79 |
+| FR-3/FR-7 pending retry (#21) | TC-92, TC-93 |
 
 ## Test cases
 
@@ -190,6 +193,33 @@ TC numbering continues the global sequence: tasks TC-1..TC-48, bills TC-49..TC-6
   4. `GET /api/chat/messages`.
 - **Expected result:** both messages (author, content, createdAt) are unchanged after the restart; the chat migration is applied.
 - **Automated by:** manual Docker check — evidence in `docs/test-reports/homeops-couple-assistant.md`
+- **Status:** Pass
+
+### TC-92: the retry affordance survives a page reload (#21)
+- **Acceptance criterion:** FR-3 (server-derived pending state; AC-4 context)
+- **Priority:** high
+- **Type:** functional
+- **Preconditions:** keyed app; fake Anthropic in `auth` mode; a user message whose reply failed.
+- **Steps:**
+  1. Send the message and confirm the failure card.
+  2. Read `GET /api/chat/messages` → `pendingReplyIds` contains the message id.
+  3. Reload the page (client `replyErrors` is lost).
+  4. Switch the fake to `ok`, tap `Tentar novamente`.
+- **Expected result:** after the reload the card still shows "O assistente não respondeu a esta mensagem." with `Tentar novamente`; the retry produces the reply, the card disappears and `pendingReplyIds` is empty.
+- **Automated by:** `e2e/chat.spec.ts` › `TC-92 (FR-3, #21): the retry affordance survives a page reload`
+- **Status:** Pass
+
+### TC-93: retrying an already answered message answers 409 (#21)
+- **Acceptance criterion:** FR-7 (idempotent retry; AC-5 context)
+- **Priority:** high
+- **Type:** boundary
+- **Preconditions:** a saved message whose reply failed (auth mode), fake then in `ok`.
+- **Steps:**
+  1. Retry once (200, reply created).
+  2. Retry the same message again.
+  3. Count the assistant replies.
+- **Expected result:** the second retry returns 409 with "O assistente já respondeu esta mensagem."; exactly one assistant reply exists; the client refreshes on 409.
+- **Automated by:** `e2e/chat.spec.ts` › `TC-93 (FR-7, #21): retrying an already answered message answers 409`
 - **Status:** Pass
 
 ## Not covered

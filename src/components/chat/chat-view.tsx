@@ -19,8 +19,13 @@ const STARTERS = [
 
 function EmptyState({ onPick }: { onPick: (text: string) => void }) {
   return (
-    <div className="rounded-3xl border border-dashed border-line bg-surface/50 px-4 py-8 text-center">
-      <MessagesSquare size={26} className="mx-auto text-violet-300" aria-hidden />
+    <div className="rounded-3xl border border-dashed border-line bg-surface/50 px-4 py-10 text-center">
+      <span
+        aria-hidden
+        className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-300"
+      >
+        <MessagesSquare size={20} />
+      </span>
       <p className="mt-3 text-sm font-semibold text-zinc-200">
         Compartilhem algo bom ou frustrante do dia…
       </p>
@@ -33,7 +38,7 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
             key={starter}
             type="button"
             onClick={() => onPick(starter)}
-            className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-violet-400/60 hover:text-zinc-100"
+            className="min-h-9 rounded-full border border-line bg-surface-2 px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-violet-400/60 hover:text-zinc-100"
           >
             {starter}
           </button>
@@ -45,9 +50,12 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
 
 function TypingIndicator() {
   return (
-    <div role="status" className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 px-3.5 py-3">
+    <div
+      role="status"
+      className="flex items-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 px-3.5 py-3"
+    >
       <Sparkles size={14} className="text-emerald-300" aria-hidden />
-      <p className="text-xs font-semibold text-emerald-300">
+      <p className="text-[13px] font-semibold text-emerald-300">
         {CHAT_AUTHOR_LABELS.ASSISTANT} está pensando
       </p>
       <span className="flex gap-1" aria-hidden>
@@ -66,7 +74,7 @@ function TypingIndicator() {
 
 function ChatFooter() {
   return (
-    <div className="mt-2 space-y-0.5 text-[11px] leading-snug text-zinc-500">
+    <div className="mt-2 space-y-1 text-xs leading-snug text-zinc-400">
       <p>O assistente oferece sugestões e não substitui terapia ou ajuda profissional.</p>
       <p>As mensagens são enviadas à Anthropic para gerar as respostas.</p>
     </div>
@@ -85,7 +93,11 @@ export function ChatView() {
     // The input bar and the bottom nav are fixed: scrolling to the document end keeps
     // the newest message above them (scrollIntoView would stop under the bar).
     const timer = window.setTimeout(() => {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: reduceMotion ? 'auto' : 'smooth',
+      })
     }, 60)
     return () => window.clearTimeout(timer)
   }, [messages.length, sending])
@@ -93,6 +105,11 @@ export function ChatView() {
   async function handleSend(content: string) {
     if (!profile) return { ok: false, error: 'Escolha um perfil para enviar.' }
     return send(content, profile)
+  }
+
+  function handlePickStarter(text: string) {
+    setDraft(text)
+    requestAnimationFrame(() => document.getElementById('chat-input')?.focus())
   }
 
   async function handleRetry(messageId: string) {
@@ -114,7 +131,7 @@ export function ChatView() {
 
   return (
     <>
-      <div className="px-4 pt-4 pb-64">
+      <div className="px-4 pt-4 pb-40">
         <h1 className="text-2xl font-black tracking-tight text-zinc-50">Casal</h1>
 
         <div className="mt-3 space-y-3">
@@ -122,12 +139,19 @@ export function ChatView() {
 
           <section aria-label="Mensagens" aria-live="polite" className="space-y-4">
             {loading ? (
-              <div aria-hidden className="space-y-3">
-                <div className="h-16 animate-pulse rounded-2xl border border-line bg-surface" />
-                <div className="h-24 animate-pulse rounded-2xl border border-line bg-surface" />
+              <div aria-busy="true" className="space-y-3">
+                <span className="sr-only">Carregando as mensagens…</span>
+                <div
+                  aria-hidden
+                  className="h-16 animate-pulse rounded-2xl border border-line bg-surface"
+                />
+                <div
+                  aria-hidden
+                  className="h-24 animate-pulse rounded-2xl border border-line bg-surface"
+                />
               </div>
             ) : messages.length === 0 ? (
-              <EmptyState onPick={setDraft} />
+              <EmptyState onPick={handlePickStarter} />
             ) : (
               messages.map((message) => (
                 <Fragment key={message.id}>
@@ -153,7 +177,7 @@ export function ChatView() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[5.25rem] z-20">
+      <div className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20">
         <div className="mx-auto w-full max-w-md border-t border-line/60 bg-ink/95 px-4 pt-3 pb-2 backdrop-blur">
           <ChatInput value={draft} onChange={setDraft} onSend={handleSend} sending={sending} />
           <ChatFooter />

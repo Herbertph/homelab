@@ -58,3 +58,34 @@ None.
 - Real Anthropic API call (`claude-sonnet-5-5`) — impossible without the key; post-deploy smoke test per plan.
 - Docker image build/persistence re-run (QA verified at `f9cc63d`; fixes add no migration or infra change).
 - Multiple-container deployments (guards are per-process by design, single-container scope).
+
+---
+
+# Re-review round 2 (fix for #21)
+
+- **Verdict:** APPROVED (round 2)
+- **Commit reviewed:** `03724f2` (branch `fix/chat-retry-robustness`; code at `94b6cbf`, based on `main` at `edbc2dc`, the chat PR #22 merged)
+- **Spec:** FR-3/FR-7 amended for #21 (server-derived pending state, idempotent retry)
+- **Build and tests (run by the reviewer, sequential clean runs):**
+  - `npm test` -> 145/145 unit (14 files; +5 `pendingReplyIds` tests)
+  - `npm run build` -> pass (11 routes)
+  - `npx playwright test` -> 84/84 e2e (7.0m, incl. TC-92 reload-survival and TC-93 409 idempotency)
+- **QA report:** agrees with my run.
+
+## Should-fix verification (#21 = review SF-1 + S-1)
+| Aspect | Fix in `94b6cbf` | Root cause addressed? | Test |
+| --- | --- | --- | --- |
+| Retry affordance lost on reload/restart (SF-1) | `pendingReplyIds` derived server-side in `GET /api/chat/messages` from the stored thread (user messages after the last ASSISTANT message); the client renders the `FailedReply` card from server state with a neutral fallback copy | Yes — no client-only state left; the card is rebuilt after reload | TC-92 (reload keeps the card; retry completes; pending list empties) + 5 unit tests |
+| Sequential retry creates a duplicate reply (S-1) | retry route answers **409** "O assistente já respondeu esta mensagem." when the id is no longer pending; `useChat` treats 409 as "already answered": clears the card state and refreshes | Yes | TC-93 (200 then 409, exactly one reply) |
+
+Supporting hardening in the same fix: `scripts/e2e-server.mjs` now **empties** `ANTHROPIC_*` vars instead of deleting them (Next only fills `.env` values for `undefined` variables), so a developer's real key can never reach the no-key/fake e2e instance or the real API. `client.ts` now exposes the HTTP `status` on failures (consumers unchanged).
+
+## UX observation carried to the analyst (from QA, reproduced)
+With two consecutive pending messages, the positional rule means one new reply clears **both** cards, and the second message has no reply of its own (a later retry answers 409). The implementation matches the amended FR-3 wording; deciding on 1:1 pairing (`replyTo` link or first-reply-per-user-message) is a product decision, not a defect.
+
+## Blockers / should fix
+None. Backlog unchanged: #6, #11.
+
+## Not verified by the reviewer
+- The real-provider smoke test already happened in ops (the deployed container holds a completed HERBERT -> ASSISTANT exchange with the real key); the reviewer did not make new real API calls.
+- Docker re-run of this branch (no schema/infra change; build green).
